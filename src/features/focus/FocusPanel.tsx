@@ -1,38 +1,34 @@
 import { useState, type FormEvent } from "react";
 
+import { Link } from "react-router-dom";
 import useFocus from "./useFocus";
+import type { FocusSaveStatus } from "./FocusContext";
 import useConfirm from "../../components/ConfirmDialog/useConfirm";
 import { formatClock, formatDuration } from "./focusUtils";
 
 import "./FocusPanel.css";
 
-//быстрые варианты времени, в минутах
-const PRESETS = [25, 50, 90];
+const SAVE_MESSAGES: Record<FocusSaveStatus, string> = {
+  saving: "Сохраняем сессию…",
+  pending: "Ожидает подключения. Сессия отправится автоматически.",
+  saved: "Сессия сохранена.",
+  failed: "Не удалось сохранить сессию.",
+};
 
-function presetLabel(minutes: number): string {
-  return minutes < 60 ? `${minutes} мин` : formatDuration(minutes * 60);
-}
-
-//окно фокус-таймера внутри карточки костра (п. 1.3)
-
-export default function FocusPanel() {
+export default function FocusPanel({ spaceId }: { spaceId?: string }) {
   const focus = useFocus();
   const confirm = useConfirm();
 
   const [hours, setHours] = useState("0");
   const [minutes, setMinutes] = useState("25");
-  const [isStarting, setIsStarting] = useState(false);
 
   async function handleStart(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const h = Number(hours || 0);
     const m = Number(minutes || 0);
-    const seconds = Math.round(h * 3600 + m * 60);
-
-    setIsStarting(true);
-    await focus.start(Number.isInteger(h) && Number.isInteger(m) ? seconds : NaN);
-    setIsStarting(false);
+    const valid = Number.isInteger(h) && h >= 0 && h <= 12 && Number.isInteger(m) && m >= 0 && m <= 59;
+    await focus.start(valid ? h * 3600 + m * 60 : NaN, spaceId);
   }
 
   async function handleStop() {
@@ -46,6 +42,12 @@ export default function FocusPanel() {
       await focus.stop();
     }
   }
+
+  const saveNotice = focus.saveStatus && (
+    <p className={focus.saveStatus === "failed" ? "focus-error" : "focus-caption"} role="status">
+      {focus.saveError ?? SAVE_MESSAGES[focus.saveStatus]}
+    </p>
+  );
 
   // ---------- итог сессии ----------
 
@@ -61,9 +63,10 @@ export default function FocusPanel() {
           {!isCompleted && ` из ${formatDuration(focus.summary.plannedSeconds)}`}.
         </p>
 
+        {saveNotice}
         {isCompleted && focus.soundBlocked && (
           <p className="focus-sound-hint">
-            Сигнал не прозвучал: разрешите звук для этого сайта в настройках браузера.
+            Разрешите звук для этого сайта
           </p>
         )}
 
@@ -77,10 +80,21 @@ export default function FocusPanel() {
   // ---------- таймер идёт или на паузе ----------
 
   if (focus.phase === "running" || focus.phase === "paused") {
+    if (spaceId && focus.spaceId !== spaceId) {
+      return (
+        <div className="focus-panel">
+          <strong>{focus.spaceId ? "Фокус в другой комнате" : "Личный фокус"} · {formatClock(focus.remainingMs)}</strong>
+          <Link to={focus.spaceId ? `/coworking/rooms/${focus.spaceId}` : "/"} state={{ openFocus: true }}>
+            Открыть активный таймер
+          </Link>
+        </div>
+      );
+    }
     const done = 1 - focus.remainingMs / (focus.plannedSeconds * 1000);
 
     return (
       <div className="focus-panel">
+        {!spaceId && focus.spaceId && <Link to={`/coworking/rooms/${focus.spaceId}`}>Фокус в комнате →</Link>}
         <p className={focus.phase === "paused" ? "focus-clock focus-clock-paused" : "focus-clock"} aria-live="off">
           {formatClock(focus.remainingMs)}
         </p>
@@ -95,19 +109,20 @@ export default function FocusPanel() {
 
         <div className="focus-actions">
           {focus.phase === "running" ? (
-            <button type="button" className="focus-button" onClick={focus.pause}>
+            <button type="button" className="focus-button" onClick={focus.pause} disabled={focus.busy || focus.remainingMs === 0}>
               Пауза
             </button>
           ) : (
-            <button type="button" className="focus-button focus-button-primary" onClick={focus.resume}>
+            <button type="button" className="focus-button focus-button-primary" onClick={focus.resume} disabled={focus.busy}>
               Продолжить
             </button>
           )}
 
-          <button type="button" className="focus-button" onClick={() => void handleStop()}>
+          <button type="button" className="focus-button" onClick={() => void handleStop()} disabled={focus.busy || focus.remainingMs === 0}>
             Стоп
           </button>
         </div>
+        {focus.error && <p className="focus-error" role="alert">{focus.error}</p>}
       </div>
     );
   }
@@ -117,27 +132,7 @@ export default function FocusPanel() {
   return (
     <form className="focus-panel" onSubmit={handleStart} noValidate>
       <p className="focus-question">На сколько сосредоточиться?</p>
-
-      <div className="focus-presets">
-        {PRESETS.map((preset) => (
-          <button
-            key={preset}
-            type="button"
-            className={
-              Number(hours) * 60 + Number(minutes) === preset
-                ? "focus-preset focus-preset-active"
-                : "focus-preset"
-            }
-            onClick={() => {
-              setHours(String(Math.floor(preset / 60)));
-              setMinutes(String(preset % 60));
-              focus.clearError();
-            }}
-          >
-            {presetLabel(preset)}
-          </button>
-        ))}
-      </div>
+      {saveNotice}
 
       <div className="focus-inputs">
         <label>
@@ -145,6 +140,7 @@ export default function FocusPanel() {
             id="focusHours"
             type="number"
             inputMode="numeric"
+            aria-label="Часы"
             min="0"
             max="12"
             value={hours}
@@ -161,6 +157,7 @@ export default function FocusPanel() {
             id="focusMinutes"
             type="number"
             inputMode="numeric"
+            aria-label="Минуты"
             min="0"
             max="59"
             value={minutes}
@@ -174,12 +171,20 @@ export default function FocusPanel() {
       </div>
 
       {focus.error && <p className="focus-error" role="alert">{focus.error}</p>}
+      {focus.restoreError && (
+        <div className="focus-actions">
+          <p className="focus-error" role="alert">{focus.restoreError}</p>
+          <button type="button" className="focus-button" onClick={focus.retryActive} disabled={focus.busy}>
+            Проверить таймер снова
+          </button>
+        </div>
+      )}
 
-      <button type="submit" className="focus-button focus-button-primary focus-start" disabled={isStarting}>
-        {isStarting ? "Запускаем…" : "Старт"}
+      <button type="submit" className="focus-button focus-button-primary focus-start" disabled={focus.busy || !focus.canStart}>
+        Старт
       </button>
 
-      <p className="focus-note">От 1 минуты до 12 часов. Время фокуса попадёт в статистику.</p>
+      <p className="focus-note">От 1 минуты до 12 часов. После сохранения время фокуса появится в статистике.</p>
     </form>
   );
 }
