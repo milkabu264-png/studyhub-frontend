@@ -148,6 +148,10 @@
 }
 .co-room-chat { display: flex; flex-direction: column; position: sticky; top: 18px; padding: 14px; height: calc(100dvh - 130px); min-height: 440px; }
 .co-chat { display: flex; min-height: 0; height: 100%; flex-direction: column; gap: 12px; }
+.co-read-only { margin: 0; padding: 12px; color: var(--ink-soft); background: var(--color-surface-muted); border-radius: 12px; font-size: 13px; }
+.co-visit { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 400px); gap: 18px; align-items: start; max-width: 1500px; margin: auto; }
+.co-visit .co-catalog { width: 100%; }
+.co-visit .co-text { justify-self: start; }
 .co-feed { flex: 1; overflow-y: auto; overflow-anchor: none; padding: 4px 4px 12px 0; scrollbar-width: thin; }
 .co-message { display: flex; gap: 8px; margin: 16px 0; }
 .co-message .co-between { align-items: baseline; gap: 4px; }
@@ -259,7 +263,7 @@
   .co-tabs { gap: 2px; margin-bottom: 18px; }
   .co-tabs a { padding: 10px 5px; font-size: 13px; overflow-wrap: normal; }
   .co-tabs .co-count { padding: 2px 6px; margin-left: 3px; }
-  .co-room, .co-direct { grid-template-columns: minmax(0, 1fr); }
+  .co-room, .co-direct, .co-visit { grid-template-columns: minmax(0, 1fr); }
   .co-room-chat { grid-row: auto; position: static; height: 420px; min-height: 0; }
   .co-middle { grid-row: 1; }
   .co-direct > aside.co-box { height: auto; max-height: 220px; min-height: 0; }

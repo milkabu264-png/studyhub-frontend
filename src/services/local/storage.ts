@@ -10,6 +10,7 @@ import type { LocalCommunity } from "./community";
 export interface LocalAccount {
   nickname?: string;
   roomCreationTimes?: number[];
+  lastRoomMessageAt?: number;
   user: User;
   credential: { salt: string; hash: string };
   tasks: Task[];

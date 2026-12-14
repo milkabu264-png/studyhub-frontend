@@ -1,4 +1,5 @@
 import type { Message, Person, RoomInfo } from "../../features/community/community";
+import { ROOM_MESSAGE_LIMIT } from "../../features/community/chatLimits";
 import { capacityOf, categories, formats, isFull, validCapacity, MAX_CAPACITY, MIN_CAPACITY, type SpaceOptions } from "../../features/community/spaceOptions";
 import { FOCUS_MAX_SECONDS, FOCUS_MIN_SECONDS } from "../../types/focus";
 import { expire, leaveFocus } from "./focus";
@@ -93,8 +94,15 @@ export function communityRequest(
         .map(m => ({ ...m, nickname: profile(m.sender).nickname }));
     }
     const { body, nonce } = readBody<{ body: string; nonce: string }>();
-    if (!body.trim() || body.length > 2000) fail(400, "Введите сообщение до 2000 символов");
+    const limit = "spaceId" in to ? ROOM_MESSAGE_LIMIT : 2000;
+    if (!body.trim() || body.length > limit) fail(400, `Введите сообщение до ${limit} символов`);
     if (state.messages.some(m => m.nonce === nonce && m.sender === id)) return;
+    if ("spaceId" in to) {
+      const now = Date.now();
+      const remaining = (account.lastRoomMessageAt ?? 0) + 5000 - now;
+      if (remaining > 0) fail(429, `Следующее сообщение можно отправить через ${Math.ceil(remaining / 1000)} с.`);
+      account.lastRoomMessageAt = now;
+    }
     state.messages.push({ id: db.nextId++, sender: id, ...to, nonce, body: body.trim(), sentAt: new Date().toISOString() });
   }
 
@@ -175,7 +183,7 @@ export function communityRequest(
   }
   if (!action && method === "GET") {
     const now = Date.now();
-    const members = !card.joined ? [] : room.members.map(uid => {
+    const members = room.members.map(uid => {
       const owner = lookup(uid);
       expire(owner, now);
       const timer = owner.focusSessions.find(s => s.spaceId === key && s.status === "active");
@@ -186,7 +194,7 @@ export function communityRequest(
       excluded: admin ? room.excluded.map(profile) : [],
       invited: room.invites.filter(i => i.sender === id).map(i => i.recipient) };
   }
-  if (!card.joined) fail(403, "Вступите в пространство");
+  if (!card.joined && !(action === "messages" && method === "GET")) fail(403, "Вступите в пространство");
   if (action === "messages") return chat({ spaceId: key });
   const peer = Number(target);
   if (action === "invite") {

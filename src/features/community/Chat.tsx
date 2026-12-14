@@ -2,12 +2,14 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Send } from "lucide-react";
 import { change, get, useAction, useResource, type Message } from "./community";
 import { Avatar, Retry } from "./Shared";
+import { ROOM_MESSAGE_LIMIT } from "./chatLimits";
 
 interface ChatProps {
   userId: number;
   space?: string;
   peer?: number;
   title: string;
+  readOnly?: boolean;
 }
 
 function nonce() {
@@ -20,7 +22,7 @@ function mergeMessages(previous: Message[] = [], latest: Message[]) {
   return [...previous.filter(message => message.id < latest[0].id), ...latest];
 }
 
-export default function Chat({ userId, space, peer, title }: ChatProps) {
+export default function Chat({ userId, space, peer, title, readOnly = false }: ChatProps) {
   const path = (space ? "/spaces/" + space : "/friends/" + peer) + "/messages";
   const topic = space ? "chat/" + space : "direct/" + peer;
   const { data, error, reload, received } = useResource<Message[]>(path, topic, mergeMessages);
@@ -29,6 +31,7 @@ export default function Chat({ userId, space, peer, title }: ChatProps) {
   const history = data ? [...past, ...data] : [];
   const hasOlder = !reachedStart && history.length >= 50;
   const [draft, setDraft] = useState("");
+  const tooLong = !!space && draft.length > ROOM_MESSAGE_LIMIT;
   const messageId = useRef("");
   const feed = useRef<HTMLDivElement>(null);
   const stickToEnd = useRef(true);
@@ -58,7 +61,7 @@ export default function Chat({ userId, space, peer, title }: ChatProps) {
 
   function send(event: FormEvent) {
     event.preventDefault();
-    if (!data || !draft.trim() || busy) return;
+    if (readOnly || !data || !draft.trim() || busy || tooLong) return;
     messageId.current ||= nonce();
     void run(async () => {
       await change(path, "POST", { body: draft.trim(), nonce: messageId.current });
@@ -76,6 +79,7 @@ export default function Chat({ userId, space, peer, title }: ChatProps) {
       const element = event.currentTarget;
       stickToEnd.current = element.scrollHeight - element.scrollTop - element.clientHeight < 70;
     }}>
+      {!data && !error && <p className="co-muted" role="status">Загружаем сообщения…</p>}
       {data && hasOlder && <button className="co-text" disabled={older.busy} onClick={loadOlder}>Ранние сообщения</button>}
       {data && !history.length && <p className="co-muted">Здесь пока нет сообщений</p>}
       {data && history.map(message => {
@@ -96,8 +100,10 @@ export default function Chat({ userId, space, peer, title }: ChatProps) {
         </article>;
       })}
     </div>
+    {tooLong && <div className="co-notice" role="alert">Сократите сообщение до {ROOM_MESSAGE_LIMIT} символов.</div>}
+    {readOnly ? <p className="co-read-only">Чтобы писать в чат, вступите в комнату.</p> :
     <form className="co-compose" onSubmit={send}>
-      <textarea className="co-field" aria-label="Сообщение" maxLength={2000} rows={1}
+      <textarea className="co-field" aria-label="Сообщение" maxLength={space ? undefined : 2000} rows={1}
         placeholder="Сообщение…" value={draft} readOnly={busy}
         onChange={event => { setDraft(event.target.value); messageId.current = ""; }}
         onKeyDown={event => {
@@ -106,7 +112,7 @@ export default function Chat({ userId, space, peer, title }: ChatProps) {
             event.currentTarget.form?.requestSubmit();
           }
         }} />
-      <button className="button button-primary" aria-label="Отправить" disabled={!data || !draft.trim() || busy}><Send size={17} /></button>
-    </form>
+      <button className="button button-primary" aria-label="Отправить" disabled={!data || !draft.trim() || busy || tooLong}><Send size={17} /></button>
+    </form>}
   </section>;
 }

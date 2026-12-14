@@ -18,7 +18,7 @@ function TimerStatus({ member, now }: { member: Participant; now: number }) {
   const running = member.runningSince !== null;
   const elapsed = (member.focusedMs ?? 0) + (member.runningSince ? Math.max(0, now - Date.parse(member.runningSince)) : 0);
   if (!member.plannedSeconds || elapsed >= member.plannedSeconds * 1000)
-    return <span className="co-status">Без таймера</span>;
+    return <span className="co-status">Не в фокусе</span>;
   return <>
     <span className={"co-status " + (running ? "running" : "paused")}>{running ? "В фокусе" : "На паузе"}</span>
     <span className="co-elapsed">{formatClock(Math.floor(elapsed / 1000) * 1000)}</span>
@@ -183,9 +183,16 @@ export default function Room({ community }: { community: Community }) {
     {error ? <Retry error={error} reload={reload} /> : <p>Открываем пространство…</p>}
     {error && <Link to={communityPath} className="co-text"><ArrowLeft size={16} />Все пространства</Link>}
   </div>;
-  if (!data.room.joined) return <div className="co-directory co-catalog">
-    <h1>Вступление в пространство</h1>
-    <JoinRoomCard room={data.room} />
+  if (!data.room.joined) return <div className="co-visit">
+    <div className="co-directory co-catalog">
+      <Link to={communityPath} className="co-text"><ArrowLeft size={16} />Назад к поиску</Link>
+      <h1>Просмотр комнаты</h1>
+      <JoinRoomCard room={data.room} />
+      <Participants data={data} received={received} me={community.me.id} />
+    </div>
+    <aside className="co-box co-room-chat">
+      <Chat key={id} space={data.room.id} userId={community.me.id} title="Чат комнаты" readOnly />
+    </aside>
   </div>;
   return <>
     {error && <Retry error={error} reload={reload} />}
