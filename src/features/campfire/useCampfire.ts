@@ -26,17 +26,17 @@ export default function useCampfire() {
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
 
-  async function loadCampfire() {
-    setIsLoading(true);
-    setError(null);
+  function loadCampfire() {
+    return getCampfire()
+      .then((data) => { setCampfire(data); setNow(new Date()); })
+      .catch((e) => setError(getErrorMessage(e, "Не удалось загрузить костёр. Попробуйте позже")))
+      .finally(() => setIsLoading(false));
+  }
 
-    try {
-      setCampfire(await getCampfire());
-    } catch (e) {
-      setError(getErrorMessage(e, "Не удалось загрузить костёр. Попробуйте позже"));
-    } finally {
-      setIsLoading(false);
-    }
+  function reloadCampfire() {
+    setError(null);
+    setIsLoading(true);
+    return loadCampfire();
   }
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export default function useCampfire() {
     minutesToNextBurn: campfire ? getMinutesToNextBurn(campfire, now) : null,
     isLoading,
     error,
-    reloadCampfire: loadCampfire,
+    reloadCampfire,
     applyCampfire: (next: Campfire) => {
       setCampfire(next);
       setNow(new Date());

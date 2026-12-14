@@ -74,23 +74,18 @@ export default function CampfireCard({
     return registerFireZone(cardRef.current, setIsHovered);
   }, []);
 
-  //брёвен стало больше — огонь вспыхивает
   useEffect(() => {
-    if (logs > previousLogs.current) {
-      setIsFlaring(true);
-      const timer = window.setTimeout(() => setIsFlaring(false), 900);
-      previousLogs.current = logs;
-      return () => window.clearTimeout(timer);
-    }
-
+    const added = logs > previousLogs.current;
     previousLogs.current = logs;
-  }, [logs]);
+    if (!added) return;
 
-  useEffect(() => {
-    if (openFocus) {
-      setMode("focus");
-    }
-  }, [openFocus]);
+    const frame = window.requestAnimationFrame(() => setIsFlaring(true));
+    const timer = window.setTimeout(() => setIsFlaring(false), 900);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [logs]);
 
   const isFocusActive = focus.phase === "running" || focus.phase === "paused";
 
@@ -105,7 +100,7 @@ export default function CampfireCard({
       ].join(" ")}
     >
       <div className="campfire-header">
-        <h2>{mode === "focus" ? "Фокус" : "У вашего костра"}</h2>
+        <h2>{mode === "focus" ? "Фокус" : "Костёр"}</h2>
 
         {mode === "focus" ? (
           <button type="button" className="campfire-mode-button" onClick={() => setMode("fire")}>
@@ -127,7 +122,6 @@ export default function CampfireCard({
           onClick={() => setMode("focus")}
         >
           <CampfireScene state={state} isFlaring={isFlaring} />
-          <span className="campfire-scene-hint">Нажмите на костёр, чтобы сосредоточиться</span>
         </button>
       ) : (
         <CampfireScene state={state} isFlaring={isFlaring} isCompact />

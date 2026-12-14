@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
 
 import type { Task, TaskDifficulty, TaskStatus } from "../../types/task";
 import TaskCard from "./TaskCard";
@@ -8,7 +7,6 @@ import {
   DIFFICULTY_LABELS,
   STATUS_LABELS,
   getDayProgress,
-  getVisibleTasks,
   hasActiveFilters,
   plural,
 } from "./taskUtils";
@@ -16,33 +14,34 @@ import type { TaskFilters, TaskRange, TaskSort } from "./taskUtils";
 import "./TaskList.css";
 
 interface TaskListProps {
-  //все задачи пользователя — список сам выбирает нужные по дню и фильтрам
   tasks: Task[];
+  visibleTasks: Task[];
   selectedDate: string;
-  //на прошедший день задачи добавлять нельзя
-  canAdd: boolean;
+  filters: TaskFilters;
+  onFiltersChange: (filters: TaskFilters) => void;
   isLoading?: boolean;
   error?: string | null;
   onRetry?: () => void;
   onComplete: (task: Task, from: HTMLElement) => void;
-  onDropToFire: (task: Task) => void;
+  onDropToFire: (task: Task) => Promise<boolean>;
   onFail: (task: Task) => void;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
-  //Enter в строке «Добавить задачу» — главная откроет форму с этим названием
-  onQuickAdd: (title: string) => void;
 }
 
 const RANGES: { range: TaskRange; label: string }[] = [
-  { range: "day", label: "День" },
+  { range: "day", label: "Выбранный день" },
+  { range: "today", label: "Сегодня" },
   { range: "week", label: "Неделя" },
   { range: "overdue", label: "Просрочено" },
 ];
 
 export default function TaskList({
   tasks,
+  visibleTasks,
   selectedDate,
-  canAdd,
+  filters,
+  onFiltersChange,
   isLoading = false,
   error = null,
   onRetry,
@@ -51,13 +50,9 @@ export default function TaskList({
   onFail,
   onEdit,
   onDelete,
-  onQuickAdd,
 }: TaskListProps) {
-  const [filters, setFilters] = useState<TaskFilters>(DEFAULT_FILTERS);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
 
-  const visibleTasks = getVisibleTasks(tasks, selectedDate, filters);
   const progress = getDayProgress(tasks, selectedDate);
 
   //сколько дополнительных фильтров включено — число на кнопке «Фильтры»
@@ -65,18 +60,7 @@ export default function TaskList({
     Number(filters.status !== "all") + Number(filters.difficulty !== "all") + Number(filters.sort !== "default");
 
   function setFilter<K extends keyof TaskFilters>(key: K, value: TaskFilters[K]) {
-    setFilters({ ...filters, [key]: value });
-  }
-
-  function handleQuickAdd(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!newTitle.trim()) {
-      return;
-    }
-
-    onQuickAdd(newTitle.trim());
-    setNewTitle("");
+    onFiltersChange({ ...filters, [key]: value });
   }
 
   function getEmptyText(): string {
@@ -119,6 +103,7 @@ export default function TaskList({
           <label>
             Статус
             <select
+              aria-label="Статус"
               value={filters.status}
               onChange={(event) => setFilter("status", event.target.value as "all" | TaskStatus)}
             >
@@ -132,6 +117,7 @@ export default function TaskList({
           <label>
             Сложность
             <select
+              aria-label="Сложность"
               value={filters.difficulty}
               onChange={(event) => setFilter("difficulty", event.target.value as "all" | TaskDifficulty)}
             >
@@ -145,6 +131,7 @@ export default function TaskList({
           <label>
             Сортировка
             <select
+              aria-label="Сортировка"
               value={filters.sort}
               onChange={(event) => setFilter("sort", event.target.value as TaskSort)}
             >
@@ -157,7 +144,7 @@ export default function TaskList({
           <button
             type="button"
             className="task-filters-reset"
-            onClick={() => setFilters(DEFAULT_FILTERS)}
+            onClick={() => onFiltersChange(DEFAULT_FILTERS)}
           >
             Сбросить
           </button>
@@ -218,23 +205,6 @@ export default function TaskList({
             />
           ))}
         </div>
-      )}
-
-      {canAdd ? (
-        <form className="task-quick-add" onSubmit={handleQuickAdd}>
-          <span aria-hidden="true">+</span>
-          <input
-            type="text"
-            aria-label="Название новой задачи"
-            placeholder="Добавить задачу и нажать Enter"
-            value={newTitle}
-            onChange={(event) => setNewTitle(event.target.value)}
-          />
-        </form>
-      ) : (
-        <p className="task-quick-add-disabled">
-          Это прошедший день: новые задачи сюда добавить нельзя, но неотмеченные можно отметить.
-        </p>
       )}
 
       <div className="task-hint">

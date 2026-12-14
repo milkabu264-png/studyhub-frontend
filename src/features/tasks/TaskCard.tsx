@@ -19,7 +19,7 @@ interface TaskCardProps {
   showDate?: boolean;
   //checkbox — элемент, от которого бревно полетит в костёр
   onComplete: (task: Task, from: HTMLElement) => void;
-  onDropToFire: (task: Task) => void;
+  onDropToFire: (task: Task) => Promise<boolean>;
   onFail: (task: Task) => void;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
@@ -80,7 +80,7 @@ export default function TaskCard({
 
   //задачу-бревно тянут в костёр: мышью — за любое место строки, пальцем — за ручку ⠿
   function handlePointerDown(event: ReactPointerEvent<HTMLElement>) {
-    if (!isActive || event.button !== 0 || !rowRef.current) {
+    if (!isActive || !event.isPrimary || event.button !== 0 || !rowRef.current) {
       return;
     }
 
@@ -117,7 +117,6 @@ export default function TaskCard({
     <article
       ref={rowRef}
       className={classNames.join(" ")}
-      title={task.description ?? undefined}
       onPointerDown={handlePointerDown}
     >
       <span
@@ -153,6 +152,7 @@ export default function TaskCard({
 
       <div className="task-card-body">
         <h3>{task.title}</h3>
+        {task.description && <p className="task-card-description">{task.description}</p>}
 
         <p className="task-card-meta">
           {(showDate || isOverdue) && (
@@ -165,6 +165,7 @@ export default function TaskCard({
             </>
           )}
           {DIFFICULTY_LABELS[task.difficulty]}
+          {isActive && " · Активна"}
           {isActive && (
             <span className="task-card-reward">
               {" · "}+{POINTS_BY_DIFFICULTY[task.difficulty]} очков, {logs}{" "}
@@ -173,10 +174,6 @@ export default function TaskCard({
           )}
         </p>
       </div>
-
-      {task.category && (
-        <span className="task-card-category">{task.category}</span>
-      )}
 
       {isActive ? (
         <div className="task-card-menu" ref={menuRef}>
@@ -196,6 +193,7 @@ export default function TaskCard({
               <button
                 type="button"
                 role="menuitem"
+                disabled={isOverdue}
                 onClick={() => {
                   setIsMenuOpen(false);
                   onEdit(task);

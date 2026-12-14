@@ -16,7 +16,7 @@
 .task-tabs {
   display: flex;
   gap: 4px;
-  overflow-x: auto;
+  flex-wrap: wrap;
 }
 
 .task-tab {
@@ -171,53 +171,6 @@
 }
 
 /* строка «Добавить задачу» */
-.task-quick-add {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-
-  margin-top: 8px;
-  padding: 8px 10px;
-
-  border-radius: 8px;
-  color: var(--color-accent);
-}
-
-.task-quick-add:focus-within {
-  background-color: white;
-  box-shadow: inset 0 0 0 1px var(--color-border-strong);
-}
-
-.task-quick-add span {
-  font-size: 18px;
-  line-height: 1;
-}
-
-.task-quick-add input {
-  flex: 1;
-  min-width: 0;
-
-  border: none;
-  outline: none;
-  background: transparent;
-
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.task-quick-add input::placeholder {
-  color: var(--color-accent);
-  opacity: 1;
-}
-
-.task-quick-add-disabled {
-  margin: 8px 0 0;
-  padding: 8px 10px;
-
-  font-size: 13px;
-  color: var(--color-muted);
-}
-
 /* подсказка про костёр */
 .task-hint {
   display: flex;

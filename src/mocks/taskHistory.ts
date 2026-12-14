@@ -14,7 +14,6 @@ const TITLES = [
   "Решить задачи по математике",
 ];
 
-const CATEGORIES = ["Учёба", "Работа", "Личное"];
 const DIFFICULTIES: TaskDifficulty[] = ["easy", "medium", "hard"];
 
 //сколько задач выполнено n дней назад — «живой» неровный ритм, без случайности
@@ -46,7 +45,6 @@ export function createTaskHistory(): Task[] {
         description: null,
         date: toDateString(doneAt),
         difficulty: DIFFICULTIES[(index + i) % DIFFICULTIES.length],
-        category: CATEGORIES[(index * 2 + i) % CATEGORIES.length],
         status: "completed",
         createdAt: doneAt.toISOString(),
         completedAt: doneAt.toISOString(),
@@ -65,7 +63,6 @@ export function createTaskHistory(): Task[] {
         description: null,
         date: toDateString(markedAt),
         difficulty: "medium",
-        category: "Личное",
         status: "failed",
         createdAt: markedAt.toISOString(),
         completedAt: markedAt.toISOString(),

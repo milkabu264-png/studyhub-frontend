@@ -149,7 +149,7 @@
   font-size: 18px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1050px) {
   .home-content {
     /* minmax(0, 1fr) — чтобы длинная строка вкладок не растягивала страницу */
     grid-template-columns: minmax(0, 1fr);
@@ -162,10 +162,13 @@
   }
 
   .home-date h1 {
-    font-size: 24px;
+    margin: 0;
+    font-size: 21px;
   }
 
   .home-day-title {
     min-width: 0;
   }
+
+  .home-day-badge { display: none; }
 }

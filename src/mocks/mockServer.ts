@@ -8,7 +8,7 @@ import type { AuthResponse, LoginRequest, RegisterRequest, UpdateAccountRequest,
 import type { Campfire } from "../types/campfire";
 import type { FinishFocusRequest, FocusSession, StartFocusRequest } from "../types/focus";
 import type { Note, NoteInput } from "../types/note";
-import type { CreateTaskRequest, Task, UpdateTaskRequest } from "../types/task";
+import type { Task, TaskInput } from "../types/task";
 import { LOGS_BY_DIFFICULTY } from "../types/task";
 import type { CompleteTaskResponse } from "../services/taskApi";
 
@@ -322,7 +322,7 @@ export const mockTasks = {
     });
   },
 
-  create(data: CreateTaskRequest): Promise<Task> {
+  create(data: TaskInput): Promise<Task> {
     return respond(() => {
       if (data.date < todayKey()) {
         fail(400, "Нельзя добавить задачу на прошедший день");
@@ -341,7 +341,7 @@ export const mockTasks = {
     });
   },
 
-  update(id: number, data: UpdateTaskRequest): Promise<Task> {
+  update(id: number, data: TaskInput): Promise<Task> {
     return respond(() => {
       const task = findTask(id);
       requireActive(task, "Отмеченную задачу нельзя изменить");

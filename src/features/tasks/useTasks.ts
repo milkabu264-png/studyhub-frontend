@@ -13,7 +13,7 @@ import { getErrorMessage } from "../../services/api";
 import { failure, success } from "../../shared/result";
 import type { ActionResult } from "../../shared/result";
 
-import type { CreateTaskRequest, Task, UpdateTaskRequest } from "../../types/task";
+import type { TaskInput, Task } from "../../types/task";
 
 // CONTROLLER задач (C в MVC).
 //
@@ -30,20 +30,20 @@ export default function useTasks() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function loadTasks() {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      setTasks(await getTasks());
-    } catch (e) {
-      setError(getErrorMessage(e, "Не удалось загрузить задачи. Попробуйте позже"));
-    } finally {
-      setIsLoading(false);
-    }
+  function loadTasks() {
+    return getTasks()
+      .then(setTasks)
+      .catch((e) => setError(getErrorMessage(e, "Не удалось загрузить задачи. Попробуйте позже")))
+      .finally(() => setIsLoading(false));
   }
 
   //загружаем задачи один раз при открытии страницы
+  function reloadTasks() {
+    setError(null);
+    setIsLoading(true);
+    return loadTasks();
+  }
+
   useEffect(() => {
     void loadTasks();
   }, []);
@@ -52,11 +52,7 @@ export default function useTasks() {
     setTasks((current) => current.map((task) => (task.id === updated.id ? updated : task)));
   }
 
-  function isMarked(id: number): boolean {
-    return tasks.find((task) => task.id === id)?.status !== "active";
-  }
-
-  async function handleCreateTask(data: CreateTaskRequest): Promise<ActionResult<Task>> {
+  async function handleCreateTask(data: TaskInput): Promise<ActionResult<Task>> {
     try {
       const created = await createTask(data);
       setTasks((current) => [...current, created]);
@@ -66,11 +62,7 @@ export default function useTasks() {
     }
   }
 
-  async function handleUpdateTask(id: number, data: UpdateTaskRequest): Promise<ActionResult<Task>> {
-    if (isMarked(id)) {
-      return failure("Отмеченную задачу нельзя изменить");
-    }
-
+  async function handleUpdateTask(id: number, data: TaskInput): Promise<ActionResult<Task>> {
     try {
       const updated = await updateTask(id, data);
       replaceTask(updated);
@@ -81,26 +73,20 @@ export default function useTasks() {
   }
 
   //«Выполнено»: задача отмечается, в костёр летят брёвна (ответ сервера содержит новый костёр)
-  async function handleCompleteTask(id: number): Promise<ActionResult<CompleteTaskResponse>> {
-    if (isMarked(id)) {
-      return failure("Задача уже завершена");
-    }
-
+  async function handleCompleteTask(id: number, fromCampfire: boolean): Promise<ActionResult<CompleteTaskResponse>> {
     try {
-      const result = await completeTask(id);
+      const result = await completeTask(id, fromCampfire);
       replaceTask(result.task);
       return success(result);
     } catch (e) {
-      return failure(getErrorMessage(e, "Не удалось завершить задачу. Попробуйте ещё раз"));
+      return failure(getErrorMessage(e, fromCampfire
+        ? "Не удалось завершить задачу. Попробуйте ещё раз"
+        : "Не удалось обновить задачу. Попробуйте позже"));
     }
   }
 
   //«Не выполнил»: задача попадает в статистику как невыполненная, брёвен не даёт
   async function handleFailTask(id: number): Promise<ActionResult<Task>> {
-    if (isMarked(id)) {
-      return failure("Задача уже отмечена, изменить её нельзя");
-    }
-
     try {
       const updated = await failTask(id);
       replaceTask(updated);
@@ -111,10 +97,6 @@ export default function useTasks() {
   }
 
   async function handleDeleteTask(id: number): Promise<ActionResult> {
-    if (isMarked(id)) {
-      return failure("Отмеченную задачу удалить нельзя");
-    }
-
     try {
       await deleteTask(id);
       setTasks((current) => current.filter((task) => task.id !== id));
@@ -128,7 +110,7 @@ export default function useTasks() {
     tasks,
     isLoading,
     error,
-    reloadTasks: loadTasks,
+    reloadTasks,
     handleCreateTask,
     handleUpdateTask,
     handleCompleteTask,

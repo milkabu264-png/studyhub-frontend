@@ -1,18 +1,21 @@
 import { useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import CreateTaskModal from "../../features/tasks/CreateTaskModal";
 import TaskList from "../../features/tasks/TaskList";
 import useTasks from "../../features/tasks/useTasks";
 import CampfireCard from "../../features/campfire/CampfireCard";
 import useCampfire from "../../features/campfire/useCampfire";
+import CampfireScene from "../../features/campfire/CampfireScene";
 import Calendar from "../../features/calendar/Calendar";
 import { flyLogToFire } from "../../features/tasks/logDrag";
 import {
+  DEFAULT_FILTERS,
   addDays,
   formatDayTitle,
   getDateLabel,
   getDayMarks,
+  getVisibleTasks,
   isPastDay,
   plural,
   todayString,
@@ -20,7 +23,7 @@ import {
 import useConfirm from "../../components/ConfirmDialog/useConfirm";
 import useToast from "../../components/Toast/useToast";
 
-import type { CreateTaskRequest, Task } from "../../types/task";
+import type { TaskInput, Task } from "../../types/task";
 import { LOGS_BY_DIFFICULTY, POINTS_BY_DIFFICULTY } from "../../types/task";
 
 import "./HomePage.css";
@@ -31,7 +34,7 @@ import "./HomePage.css";
 
 //какое окно задачи открыто: создание (с подставленным названием и датой) или редактирование
 type ModalState =
-  | { mode: "create"; title: string; date: string }
+  | { mode: "create"; date: string }
   | { mode: "edit"; task: Task }
   | null;
 
@@ -39,7 +42,7 @@ function logsText(count: number): string {
   return `${count} ${plural(count, ["бревно", "бревна", "брёвен"])}`;
 }
 
-export default function HomePage() {
+export default function HomePage({ compact = false }: { compact?: boolean }) {
   const location = useLocation();
   const confirm = useConfirm();
   const showToast = useToast();
@@ -59,17 +62,25 @@ export default function HomePage() {
   const campfire = useCampfire();
 
   //выбранный в календаре день
-  const [selectedDate, setSelectedDate] = useState(todayString());
+  const [selectedDate, setSelectedDate] = useState(todayString);
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [modal, setModal] = useState<ModalState>(null);
 
   const today = todayString();
   const isPast = isPastDay(selectedDate);
+  const visibleTasks = getVisibleTasks(tasks, selectedDate, filters);
+
+  function selectDate(date: string) {
+    if (date === selectedDate) return;
+    setSelectedDate(date);
+    setFilters(DEFAULT_FILTERS);
+  }
 
   //пришли из шапки по ссылке «Идёт фокус» — сразу открываем таймер
   const openFocus = (location.state as { openFocus?: boolean } | null)?.openFocus ?? false;
 
   //«Выполнено» — галочкой (from = галочка, бревно полетит от неё) или перетаскиванием в костёр
-  async function completeTask(task: Task, from?: HTMLElement) {
+  async function completeTask(task: Task, from?: HTMLElement): Promise<boolean> {
     const points = POINTS_BY_DIFFICULTY[task.difficulty];
     const logs = LOGS_BY_DIFFICULTY[task.difficulty];
 
@@ -80,18 +91,17 @@ export default function HomePage() {
     });
 
     if (!ok) {
-      return;
+      return false;
     }
 
-    //бревно летит в костёр, пока сервер сохраняет выполнение
-    const flight = from ? flyLogToFire(from, task.title) : Promise.resolve();
-    const [result] = await Promise.all([handleCompleteTask(task.id), flight]);
+    const result = await handleCompleteTask(task.id, !from);
 
     if (!result.ok) {
       showToast(result.error, "error");
-      return;
+      return false;
     }
 
+    if (from) await flyLogToFire(from, task.title);
     campfire.applyCampfire(result.data.campfire);
 
     if (result.data.logsAdded < logs) {
@@ -99,6 +109,7 @@ export default function HomePage() {
     } else {
       showToast(`+${points} очков, ${logsText(logs)} в костёр`);
     }
+    return true;
   }
 
   async function failTask(task: Task) {
@@ -133,7 +144,7 @@ export default function HomePage() {
   }
 
   //сохранить форму задачи; вернуть текст ошибки — форма покажет его у себя
-  async function submitTask(data: CreateTaskRequest): Promise<string | null> {
+  async function submitTask(data: TaskInput): Promise<string | null> {
     if (modal?.mode === "edit") {
       const result = await handleUpdateTask(modal.task.id, data);
 
@@ -153,43 +164,78 @@ export default function HomePage() {
     return null;
   }
 
-  function openCreate(title = "") {
-    setModal({ mode: "create", title, date: isPast ? today : selectedDate });
-  }
+  const taskForm = modal && (
+    <CreateTaskModal
+      key={modal.mode === "edit" ? modal.task.id : "new"}
+      onClose={() => setModal(null)}
+      onSubmit={submitTask}
+      editingTask={modal.mode === "edit" ? modal.task : null}
+      initialDate={modal.mode === "create" ? modal.date : ""}
+    />
+  );
+
+  if (compact) return (
+    <aside className="co-personal">
+      <div className="co-widgets">
+        <section className="co-box co-fire">
+          <h2>Костёр</h2>
+          <CampfireScene state={campfire.state} isFlaring={false} isCompact />
+          {campfire.error ? <button className="co-text" onClick={() => void campfire.reloadCampfire()}>Повторить</button> :
+            <><small>{campfire.logs} из 100 брёвен</small><progress max={100} value={campfire.logs} aria-label="Запас брёвен" /></>}
+        </section>
+        <Calendar key={selectedDate} selectedDate={selectedDate} onSelect={selectDate} marks={getDayMarks(tasks)} />
+      </div>
+      <section className="co-box co-tasks">
+        <div className="co-between">
+          <h2>Личные задачи</h2>
+          <button className="co-text" disabled={isPast} onClick={() => setModal({ mode: "create", date: selectedDate })}>+ Добавить</button>
+        </div>
+        <strong>{getDateLabel(selectedDate)}</strong>
+        {selectedDate !== today && <button className="co-text" onClick={() => selectDate(today)}>Сегодня</button>}
+        {isLoading ? <p>Загружаем…</p> : error ? <button className="co-text" onClick={() => void reloadTasks()}>Повторить загрузку</button>
+          : !visibleTasks.length && <p className="co-muted">На этот день задач нет</p>}
+        {visibleTasks.map(task => <label key={task.id} className="co-task">
+          <input type="checkbox" checked={task.status === "completed"} disabled={task.status !== "active"}
+            onChange={event => void completeTask(task, event.currentTarget)} />
+          <span>{task.title}{task.status === "failed" && " · не выполнена"}</span>
+        </label>)}
+        <Link className="co-text" to="/" state={{ openFocus: true }}>Личный фокус →</Link>
+      </section>
+      {taskForm}
+    </aside>
+  );
 
   return (
     <div className="home-page">
       <div className="home-date">
         <div>
-          <h1>Хороший день начинается с малого</h1>
-
           {/* выбранный день и стрелки «назад» / «вперёд» (п. 1.2.8) */}
           <div className="home-day-nav">
             <button
               type="button"
               className="home-day-arrow"
               aria-label="Предыдущий день"
-              onClick={() => setSelectedDate(addDays(selectedDate, -1))}
+              onClick={() => selectDate(addDays(selectedDate, -1))}
             >
               ‹
             </button>
 
-            <p className="home-day-title" aria-live="polite">
+            <h1 className="home-day-title" aria-live="polite">
               {formatDayTitle(selectedDate)}
               {selectedDate === today && <span className="home-day-badge">сегодня</span>}
-            </p>
+            </h1>
 
             <button
               type="button"
               className="home-day-arrow"
               aria-label="Следующий день"
-              onClick={() => setSelectedDate(addDays(selectedDate, 1))}
+              onClick={() => selectDate(addDays(selectedDate, 1))}
             >
               ›
             </button>
 
             {selectedDate !== today && (
-              <button type="button" className="home-day-today" onClick={() => setSelectedDate(today)}>
+              <button type="button" className="home-day-today" onClick={() => selectDate(today)}>
                 Сегодня
               </button>
             )}
@@ -201,7 +247,7 @@ export default function HomePage() {
           className="home-add-button"
           disabled={isPast}
           title={isPast ? "На прошедший день задачу добавить нельзя" : undefined}
-          onClick={() => openCreate()}
+          onClick={() => setModal({ mode: "create", date: selectedDate })}
         >
           + Добавить задачу
         </button>
@@ -210,27 +256,30 @@ export default function HomePage() {
       <div className="home-content">
         <section className="tasks-section">
           <div className="tasks-header">
-            <h2>Ваши задачи, без спешки</h2>
+            <h2>Задачи</h2>
           </div>
 
           <TaskList
             tasks={tasks}
+            visibleTasks={visibleTasks}
+            key={selectedDate}
             selectedDate={selectedDate}
-            canAdd={!isPast}
+            filters={filters}
+            onFiltersChange={setFilters}
             isLoading={isLoading}
             error={error}
             onRetry={() => void reloadTasks()}
             onComplete={(task, from) => void completeTask(task, from)}
-            onDropToFire={(task) => void completeTask(task)}
+            onDropToFire={completeTask}
             onFail={(task) => void failTask(task)}
             onEdit={(task) => setModal({ mode: "edit", task })}
             onDelete={(task) => void deleteTask(task)}
-            onQuickAdd={(title) => openCreate(title)}
           />
         </section>
 
         <aside className="home-side">
           <CampfireCard
+            key={location.key}
             logs={campfire.logs}
             state={campfire.state}
             logsToNextState={campfire.logsToNextState}
@@ -238,27 +287,19 @@ export default function HomePage() {
             isLoading={campfire.isLoading}
             error={campfire.error}
             onRetry={() => void campfire.reloadCampfire()}
-            hasActiveTasks={tasks.some((task) => task.status === "active")}
+            hasActiveTasks={!isLoading && visibleTasks.some((task) => task.status === "active")}
             openFocus={openFocus}
           />
 
           <Calendar
+            key={selectedDate}
             selectedDate={selectedDate}
-            onSelect={setSelectedDate}
+            onSelect={selectDate}
             marks={getDayMarks(tasks)}
           />
         </aside>
       </div>
-{modal && (
-  <CreateTaskModal
-    key={modal.mode === "edit" ? modal.task.id : "new"}
-    onClose={() => setModal(null)}
-    onSubmit={submitTask}
-    editingTask={modal.mode === "edit" ? modal.task : null}
-    initialTitle={modal.mode === "create" ? modal.title : ""}
-    initialDate={modal.mode === "create" ? modal.date : ""}
-  />
-)}
+      {taskForm}
     </div>
   );
 }

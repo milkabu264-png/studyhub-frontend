@@ -58,7 +58,7 @@ interface LogDragOptions {
   title: string;
   //откуда взяли задачу — туда вернётся бревно, если его отпустили мимо
   source: HTMLElement;
-  onDrop: () => void;
+  onDrop: () => Promise<boolean>;
   onDragChange?: (isDragging: boolean) => void;
 }
 
@@ -70,6 +70,26 @@ export function startLogDrag(event: PointerEvent, options: LogDragOptions) {
 
   let log: HTMLElement | null = null;
   let over = false;
+  let lastX = startX;
+  let lastY = startY;
+  let frame = 0;
+
+  function updateHover() {
+    const next = isOverFire(lastX, lastY);
+    if (next === over) return;
+    over = next;
+    fireZone?.onHover(over);
+  }
+
+  function scrollNearEdge() {
+    const edge = 56;
+    const below = lastY - (window.innerHeight - edge);
+    const above = lastY - edge;
+    if (below > 0) window.scrollBy(0, Math.min(20, below / 3));
+    else if (above < 0) window.scrollBy(0, Math.max(-20, above / 3));
+    updateHover();
+    frame = window.requestAnimationFrame(scrollNearEdge);
+  }
 
   function handleMove(moveEvent: PointerEvent) {
     if (moveEvent.pointerId !== pointerId) {
@@ -85,17 +105,14 @@ export function startLogDrag(event: PointerEvent, options: LogDragOptions) {
       log = createLog(options.title);
       document.body.classList.add("is-dragging-log");
       options.onDragChange?.(true);
+      frame = window.requestAnimationFrame(scrollNearEdge);
     }
 
     moveEvent.preventDefault();
-    placeLog(log, moveEvent.clientX, moveEvent.clientY);
-
-    const nowOver = isOverFire(moveEvent.clientX, moveEvent.clientY);
-
-    if (nowOver !== over) {
-      over = nowOver;
-      fireZone?.onHover(over);
-    }
+    lastX = moveEvent.clientX;
+    lastY = moveEvent.clientY;
+    placeLog(log, lastX, lastY);
+    updateHover();
   }
 
   function handleEnd(endEvent: PointerEvent) {
@@ -111,19 +128,30 @@ export function startLogDrag(event: PointerEvent, options: LogDragOptions) {
       return;
     }
 
+    window.cancelAnimationFrame(frame);
     const ghost = log;
 
     document.body.classList.remove("is-dragging-log");
     fireZone?.onHover(false);
     options.onDragChange?.(false);
 
-    if (over && endEvent.type === "pointerup") {
+    if (endEvent.type === "pointerup" && isOverFire(endEvent.clientX, endEvent.clientY)) {
+      ghost.style.visibility = "hidden";
+      void options.onDrop().then((completed) => {
+        if (completed) ghost.remove();
+        else returnLog(ghost);
+      }, () => returnLog(ghost));
+    } else {
+      returnLog(ghost);
+    }
+  }
+
+  function returnLog(ghost: HTMLElement) {
+    if (!options.source.isConnected || prefersReducedMotion()) {
       ghost.remove();
-      options.onDrop();
       return;
     }
-
-    //отпустили мимо костра — бревно возвращается на место
+    ghost.style.visibility = "visible";
     const from = ghost.getBoundingClientRect();
     const to = options.source.getBoundingClientRect();
 
@@ -140,7 +168,7 @@ export function startLogDrag(event: PointerEvent, options: LogDragOptions) {
       { duration: prefersReducedMotion() ? 0 : 280, easing: "ease-in" },
     );
 
-    animation.onfinish = () => ghost.remove();
+    void animation.finished.finally(() => ghost.remove()).catch(() => undefined);
   }
 
   window.addEventListener("pointermove", handleMove, { passive: false });
@@ -172,12 +200,7 @@ export function flyLogToFire(source: HTMLElement, title: string): Promise<void> 
     { duration: 650, easing: "ease-in-out" },
   );
 
-  return new Promise((resolve) => {
-    animation.onfinish = () => {
-      log.remove();
-      resolve();
-    };
-  });
+  return animation.finished.then(() => undefined, () => undefined).finally(() => log.remove());
 }
 
 function prefersReducedMotion(): boolean {

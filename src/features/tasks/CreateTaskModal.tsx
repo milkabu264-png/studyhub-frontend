@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import type {
-  CreateTaskRequest,
+  TaskInput,
   Task,
   TaskDifficulty,
 } from "../../types/task";
@@ -13,11 +13,9 @@ import "./CreateTaskModal.css";
 interface CreateTaskModalProps {
   onClose: () => void;
   //возвращает текст ошибки сервера или null, если всё сохранилось
-  onSubmit: (task: CreateTaskRequest) => Promise<string | null>;
+  onSubmit: (task: TaskInput) => Promise<string | null>;
   //задача, которую редактируем; без неё — создаём новую
   editingTask?: Task | null;
-  //необязательно: чем заполнить поля сразу (например, после ввода в строке «Добавить задачу»)
-  initialTitle?: string;
   initialDate?: string;
 }
 
@@ -27,29 +25,24 @@ export default function CreateTaskModal({
   onClose,
   onSubmit,
   editingTask = null,
-  initialTitle = "",
   initialDate = "",
 }: CreateTaskModalProps) {
-  const [title, setTitle] = useState(editingTask?.title ?? initialTitle);
+  const [title, setTitle] = useState(editingTask?.title ?? "");
   const [description, setDescription] = useState(editingTask?.description ?? "");
   const [date, setDate] = useState(editingTask?.date ?? initialDate);
   const [difficulty, setDifficulty] =
     useState<TaskDifficulty | "">(editingTask?.difficulty ?? "");
-  const [category, setCategory] = useState(editingTask?.category ?? "");
 
   const [errors, setErrors] = useState<{
     title?: string;
     date?: string;
     difficulty?: string;
-  }>({});//эт состоние ошибки
+  }>({});
 
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const today = todayString();
-
-  //прошедшую дату нельзя выбрать — кроме случая, когда задача уже на ней стоит
-  const minDate = editingTask && editingTask.date < today ? editingTask.date : today;
 
   //Esc закрывает окно
   useEffect(() => {
@@ -74,7 +67,7 @@ export default function CreateTaskModal({
 
     if (!date) {
       newErrors.date = "Выберите дату";
-    } else if (date < today && date !== editingTask?.date) {
+    } else if (date < today) {
       newErrors.date = "Нельзя добавить задачу на прошедший день";
     }
 
@@ -103,7 +96,6 @@ export default function CreateTaskModal({
       description: description.trim() || null,
       date,
       difficulty,
-      category: category.trim() || null,
     });
 
     setIsSaving(false);
@@ -165,7 +157,7 @@ export default function CreateTaskModal({
 
               <input
                 type="date"
-                min={minDate}
+                min={today}
                 value={date}
                 className={errors.date ? "input-error" : ""}
                 onChange={(event) => {
@@ -208,19 +200,6 @@ export default function CreateTaskModal({
               {errors.difficulty && <span className="error-text">{errors.difficulty}</span>}
             </label>
           </div>
-
-          <label>
-            Категория
-
-            <input
-              type="text"
-              placeholder="Например: Учёба"
-              value={category}
-              onChange={(event) =>
-                setCategory(event.target.value)
-              }
-            />
-          </label>
 
           {serverError && <p className="task-modal-error" role="alert">{serverError}</p>}
 

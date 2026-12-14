@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import type { DayMarks } from "../tasks/taskUtils";
 import { parseDate, toDateString, todayString } from "../tasks/taskUtils";
@@ -51,7 +51,7 @@ function describeDay(date: string, mark: DayMarks | undefined): string {
   if (mark.completed) parts.push(`выполнено: ${mark.completed}`);
   if (mark.overdue) parts.push(`просрочено: ${mark.overdue}`);
 
-  return `${label}, ${parts.join(", ")}`;
+  return parts.length ? `${label}, ${parts.join(", ")}` : label;
 }
 
 //календарь под костром (п. 1.2.8): выбор дня, листание месяцев, кнопка «Сегодня»
@@ -59,11 +59,6 @@ function describeDay(date: string, mark: DayMarks | undefined): string {
 export default function Calendar({ selectedDate, onSelect, marks }: CalendarProps) {
   const [month, setMonth] = useState(monthOf(selectedDate));
   const today = todayString();
-
-  //выбрали день в другом месяце (стрелками у даты) — показываем его месяц
-  useEffect(() => {
-    setMonth(monthOf(selectedDate));
-  }, [selectedDate]);
 
   const title = parseDate(`${month}-01`).toLocaleDateString("ru-RU", {
     month: "long",
@@ -94,7 +89,7 @@ export default function Calendar({ selectedDate, onSelect, marks }: CalendarProp
         </button>
       </div>
 
-      <div className="calendar-grid" role="grid">
+      <div className="calendar-grid">
         {WEEKDAYS.map((day) => (
           <span key={day} className="calendar-weekday">{day}</span>
         ))}
@@ -145,8 +140,8 @@ export default function Calendar({ selectedDate, onSelect, marks }: CalendarProp
         <button
           type="button"
           className="calendar-today"
-          disabled={selectedDate === today}
-          onClick={() => onSelect(today)}
+          disabled={selectedDate === today && month === monthOf(today)}
+          onClick={() => { setMonth(monthOf(today)); onSelect(today); }}
         >
           Сегодня
         </button>

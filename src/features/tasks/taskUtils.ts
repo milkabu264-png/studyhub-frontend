@@ -18,7 +18,7 @@ export const STATUS_LABELS: Record<TaskStatus, string> = {
 
 //Date → "YYYY-MM-DD" по местному времени (так хранится поле date у задачи)
 export function toDateString(date: Date): string {
-  const year = date.getFullYear();
+  const year = String(date.getFullYear()).padStart(4, "0");
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
 
@@ -81,8 +81,8 @@ export function formatDayTitle(date: string): string {
 
 // ---------- фильтры (п. 1.2.7) ----------
 
-//срок: выбранный день, неделя с выбранного дня или все просроченные
-export type TaskRange = | "day" | "week" | "overdue";
+// Срок относительно сегодняшнего дня или текущего выбора в календаре.
+export type TaskRange = | "day" | "today" | "week" | "overdue";
 export type TaskSort = | "default" | "difficulty" | "status";
 
 export interface TaskFilters {
@@ -112,11 +112,13 @@ export function getVisibleTasks(
   selectedDate: string,
   filters: TaskFilters,
 ): Task[] {
-  const weekEnd = addDays(selectedDate, 6);
+  const today = todayString();
+  const weekEnd = addDays(today, 6);
 
   const inRange = tasks.filter((task) => {
     if (filters.range === "overdue") return isTaskOverdue(task);
-    if (filters.range === "week") return task.date >= selectedDate && task.date <= weekEnd;
+    if (filters.range === "today") return task.date === today;
+    if (filters.range === "week") return task.date >= today && task.date <= weekEnd;
     return task.date === selectedDate;
   });
 

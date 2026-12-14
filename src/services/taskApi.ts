@@ -3,8 +3,7 @@ import { mockTasks } from "../mocks/mockServer";
 
 import type {
   Task,
-  CreateTaskRequest,
-  UpdateTaskRequest,
+  TaskInput,
 } from "../types/task.ts";
 import type { Campfire } from "../types/campfire.ts";
 
@@ -27,7 +26,7 @@ export function getTasks(date?: string) {
 }
 
 export function createTask(
-  data: CreateTaskRequest,
+  data: TaskInput,
 ) {
   if (USE_MOCKS) return mockTasks.create(data);
 
@@ -42,7 +41,7 @@ export function createTask(
 
 export function updateTask(
   id: number,
-  data: UpdateTaskRequest,
+  data: TaskInput,
 ) {
   if (USE_MOCKS) return mockTasks.update(id, data);
 
@@ -70,11 +69,12 @@ export function deleteTask(
 
 export function completeTask(
   id: number,
+  fromCampfire: boolean,
 ) {
   if (USE_MOCKS) return mockTasks.complete(id);
 
   return apiRequest<CompleteTaskResponse>(
-    `/tasks/${id}/complete`,
+    `/tasks/${id}/complete?fromCampfire=${fromCampfire}`,
     {
       method: "POST",
     },

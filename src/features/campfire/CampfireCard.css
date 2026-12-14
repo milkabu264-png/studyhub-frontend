@@ -67,26 +67,6 @@
   outline-offset: -4px;
 }
 
-.campfire-scene-hint {
-  position: absolute;
-  left: 50%;
-  top: 10px;
-
-  padding: 4px 10px;
-
-  border-radius: 999px;
-  background-color: rgba(20, 26, 20, 0.55);
-
-  font-size: 11px;
-  font-weight: 600;
-  color: #f6e9c8;
-  white-space: nowrap;
-
-  transform: translateX(-50%);
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
 .campfire-scene-button:hover .campfire-scene-hint,
 .campfire-scene-button:focus-visible .campfire-scene-hint {
   opacity: 1;
@@ -94,9 +74,6 @@
 
 /* на телефоне наведения нет — подсказка видна всегда */
 @media (hover: none) {
-  .campfire-scene-hint {
-    opacity: 1;
-  }
 }
 
 /* ночная сцена с ёлками */
