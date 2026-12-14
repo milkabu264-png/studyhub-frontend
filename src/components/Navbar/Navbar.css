@@ -12,6 +12,18 @@
   border-bottom: 3px solid #4f5a3d;
 }
 
+[data-theme="dark"] .navbar {
+  background: linear-gradient(180deg, #202c25, #1d2320);
+  border-color: var(--color-border);
+}
+
+[data-theme="dark"] .navbar-logo-mark,
+[data-theme="dark"] .navbar-user-avatar,
+[data-theme="dark"] .navbar-links a.active {
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
 .navbar-logo {
   display: flex;
   align-items: center;

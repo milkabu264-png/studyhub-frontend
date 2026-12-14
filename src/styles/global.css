@@ -1,8 +1,13 @@
 /* общие цвета и размеры — используются во всех компонентах через var(--...) */
 :root {
+  color-scheme: light;
   --color-bg: #f4f0e6;
   --color-surface: #fffbf3;
   --color-surface-muted: #f6f1e5;
+  --color-control: #fff;
+  --color-secondary: #e8e3d6;
+  --color-secondary-hover: #ddd6c6;
+  --color-disabled: #d8cfc0;
   --color-border: #ebe3d3;
   --color-border-strong: #ddd3bf;
 
@@ -13,17 +18,61 @@
   --color-accent: #c0613f;
   --color-accent-hover: #a9522f;
   --color-accent-soft: #f6e3da;
+  --color-on-accent: #fff;
+  --color-accent-text: #8a3f26;
 
   --color-olive: #66785f;
   --color-olive-dark: #55654e;
   --color-sage: #e6ebda;
 
   --color-danger: #c94b4b;
+  --color-danger-soft: #fbecea;
+  --color-danger-text: #8a3a33;
 
   /* цвет столбиков и полос в статистике */
   --color-chart: #5b8c3c;
 
   --shadow: 0 1px 2px rgba(60, 50, 30, 0.04), 0 4px 14px rgba(60, 50, 30, 0.04);
+  --skeleton: linear-gradient(90deg, #f6f1e6, #fbf7ee, #f6f1e6);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #171a19;
+  --color-surface: #222624;
+  --color-surface-muted: #303632;
+  --color-control: #191d1b;
+  --color-secondary: #383e3a;
+  --color-secondary-hover: #464e49;
+  --color-disabled: #828b85;
+  --color-border: #393f3c;
+  --color-border-strong: #59635d;
+
+  --color-text: #f2f4ef;
+  --color-muted: #b6bfb8;
+  --color-soft: #919d95;
+
+  --color-accent: #89e59c;
+  --color-accent-hover: #abf2ba;
+  --color-accent-soft: #264333;
+  --color-on-accent: #102617;
+  --color-accent-text: #aff2bf;
+
+  --color-olive: #9ad5ac;
+  --color-olive-dark: #b6eac0;
+  --color-sage: #2a4033;
+  --color-danger: #ff9890;
+  --color-danger-soft: #472b2b;
+  --color-danger-text: #ffbbb4;
+  --color-chart: #7cda92;
+
+  --shadow: 0 4px 14px rgb(0 0 0 / 16%);
+  --skeleton: linear-gradient(90deg, #262b28, #353c37, #262b28);
+}
+
+:root[data-theme="dark"] ::placeholder {
+  color: var(--color-soft);
+  opacity: 1;
 }
 
 * {

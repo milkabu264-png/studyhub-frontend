@@ -15,7 +15,7 @@
 }
 
 .task-card:hover {
-  background-color: #fcf7ec;
+  background-color: light-dark(#fcf7ec, var(--color-surface-muted));
 }
 
 /* активную задачу можно взять мышкой и перетащить в костёр */
@@ -30,14 +30,14 @@
 /* просроченная задача — с тёплой полоской слева */
 .task-card-overdue {
   box-shadow: inset 3px 0 0 var(--color-danger);
-  background-color: #fdf3ef;
+  background-color: light-dark(#fdf3ef, var(--color-danger-soft));
 }
 
 /* ручка ⠿ — за неё задачу тянут пальцем на телефоне */
 .task-card-handle {
   flex-shrink: 0;
 
-  color: #b9b1a2;
+  color: var(--color-soft);
   font-size: 14px;
   line-height: 1;
   user-select: none;
@@ -61,11 +61,11 @@
   height: 20px;
   padding: 0;
 
-  border: 1.5px solid #cdc4b2;
+  border: 1.5px solid light-dark(#cdc4b2, #707e75);
   border-radius: 6px;
-  background-color: white;
+  background-color: var(--color-control);
 
-  color: white;
+  color: var(--color-on-accent);
   cursor: pointer;
 
   transition: border-color 0.15s, background-color 0.15s;
@@ -86,9 +86,9 @@
 }
 
 .task-card-checkbox-failed {
-  border-color: #c9bfae;
-  background-color: #e4ddcf;
-  color: #7d7466;
+  border-color: light-dark(#c9bfae, var(--color-border-strong));
+  background-color: light-dark(#e4ddcf, var(--color-secondary));
+  color: light-dark(#7d7466, var(--color-muted));
 }
 
 .task-card-body {
@@ -124,7 +124,7 @@
 }
 
 .task-card-reward {
-  color: #a08f74;
+  color: light-dark(#a08f74, #dfbc89);
 }
 
 .task-deadline {
@@ -152,12 +152,12 @@
 
 .task-card-status-completed {
   background-color: var(--color-sage);
-  color: #4d6a3a;
+  color: light-dark(#4d6a3a, var(--color-olive));
 }
 
 .task-card-status-failed {
-  background-color: #f1ebe0;
-  color: #7d7466;
+  background-color: light-dark(#f1ebe0, var(--color-surface-muted));
+  color: light-dark(#7d7466, var(--color-muted));
 }
 
 /* меню «⋯» */
@@ -181,7 +181,7 @@
 }
 
 .task-card-menu-button:hover {
-  background-color: #f1ebdd;
+  background-color: light-dark(#f1ebdd, var(--color-secondary));
 }
 
 .task-card-menu-list {
@@ -196,7 +196,7 @@
   min-width: 170px;
   padding: 6px;
 
-  background-color: white;
+  background-color: var(--color-control);
   border: 1px solid var(--color-border);
   border-radius: 12px;
   box-shadow: 0 10px 28px rgba(60, 50, 30, 0.14);

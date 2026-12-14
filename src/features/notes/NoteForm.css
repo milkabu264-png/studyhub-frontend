@@ -33,7 +33,7 @@
 
   border: 1px solid var(--color-border-strong);
   border-radius: 10px;
-  background-color: white;
+  background-color: var(--color-control);
 
   font-weight: 400;
   outline: none;
@@ -81,7 +81,7 @@
   background-color: var(--color-accent);
 
   font-weight: 700;
-  color: white;
+  color: var(--color-on-accent);
   cursor: pointer;
 }
 
@@ -100,14 +100,14 @@
 
   border: none;
   border-radius: 10px;
-  background-color: #e8e3d6;
+  background-color: var(--color-secondary);
 
   font-weight: 600;
   cursor: pointer;
 }
 
 .note-form-submit:disabled {
-  background-color: #d8cfc0;
+  background-color: var(--color-disabled);
   cursor: default;
 }
 
@@ -116,8 +116,8 @@
   padding: 10px 12px;
 
   border-radius: 10px;
-  background-color: #fbecea;
+  background-color: var(--color-danger-soft);
 
   font-size: 13px;
-  color: #8a3a33;
+  color: var(--color-danger-text);
 }

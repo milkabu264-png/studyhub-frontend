@@ -5,8 +5,8 @@
 
   padding: 16px;
 
-  background-color: #f6efdc;
-  border: 1px solid #eadfc4;
+  background-color: light-dark(#f6efdc, #333129);
+  border: 1px solid light-dark(#eadfc4, #534e3f);
   border-radius: 14px;
 
   transition: box-shadow 0.15s, transform 0.15s;
@@ -87,7 +87,7 @@
 
   font-size: 13px;
   line-height: 1.5;
-  color: #6f6758;
+  color: light-dark(#6f6758, #dfd9c8);
   white-space: pre-line;
 
   display: -webkit-box;

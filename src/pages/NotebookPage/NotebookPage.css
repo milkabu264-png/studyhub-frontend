@@ -71,7 +71,7 @@
   height: 150px;
 
   border-radius: 14px;
-  background: linear-gradient(90deg, #f6f1e6 0%, #fbf7ee 50%, #f6f1e6 100%);
+  background: var(--skeleton);
   background-size: 200% 100%;
 
   animation: notebook-skeleton 1.2s ease-in-out infinite;
@@ -94,7 +94,7 @@
   background-color: var(--color-accent-soft);
 
   font-size: 13px;
-  color: #8a3f26;
+  color: var(--color-accent-text);
 }
 
 .notebook-error span {

@@ -314,7 +314,7 @@
 
   font-size: 13px;
   font-weight: 700;
-  color: #4d5a43;
+  color: light-dark(#4d5a43, var(--color-olive-dark));
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -378,7 +378,7 @@
   background-color: var(--color-accent-soft);
 
   font-size: 13px;
-  color: #8a3f26;
+  color: var(--color-accent-text);
 }
 
 .campfire-error span {
@@ -400,9 +400,9 @@
 .campfire-drop {
   padding: 12px;
 
-  border: 1.5px dashed #e3a58e;
+  border: 1.5px dashed light-dark(#e3a58e, #679778);
   border-radius: 10px;
-  background-color: #fbefe8;
+  background-color: light-dark(#fbefe8, #23392d);
 
   text-align: center;
   font-size: 13px;

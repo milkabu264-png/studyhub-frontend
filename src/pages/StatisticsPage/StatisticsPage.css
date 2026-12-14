@@ -52,7 +52,7 @@
 .statistics-period-active,
 .statistics-period-active:hover {
   background-color: var(--color-olive);
-  color: white;
+  color: var(--color-on-accent);
 }
 
 /* четыре плитки с главными числами */
@@ -68,7 +68,7 @@
   height: 118px;
 
   border-radius: 16px;
-  background: linear-gradient(90deg, #f6f1e6 0%, #fbf7ee 50%, #f6f1e6 100%);
+  background: var(--skeleton);
   background-size: 200% 100%;
 
   animation: statistics-skeleton 1.2s ease-in-out infinite;
@@ -91,7 +91,7 @@
   background-color: var(--color-accent-soft);
 
   font-size: 13px;
-  color: #8a3f26;
+  color: var(--color-accent-text);
 }
 
 .statistics-error span {
@@ -233,7 +233,7 @@
 
   border: 1px solid var(--color-border-strong);
   border-radius: 9px;
-  background-color: white;
+  background-color: var(--color-control);
 
   color: var(--color-text);
 }

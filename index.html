@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Применяем тему до первой отрисовки страницы.
+      {
+        let theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        try {
+          const saved = localStorage.getItem("studyhub-theme");
+          if (saved === "dark" || saved === "light") theme = saved;
+        } catch {
+          // Если браузер запретил хранилище, используем системную тему.
+        }
+        document.documentElement.dataset.theme = theme;
+      }
+    </script>
     <title>StudyHub</title>
   </head>
   <body>

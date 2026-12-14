@@ -92,7 +92,7 @@
 .calendar-day-selected,
 .calendar-day-selected:hover {
   background-color: var(--color-olive);
-  color: white;
+  color: var(--color-on-accent);
 }
 
 .calendar-dots {
@@ -127,7 +127,7 @@
 
 /* на выбранном дне точки светлее, чтобы не терялись на зелёном */
 .calendar-day-selected .calendar-dots i {
-  box-shadow: 0 0 0 1.5px white;
+  box-shadow: 0 0 0 1.5px var(--color-on-accent);
 }
 
 .calendar-footer {
@@ -161,7 +161,7 @@
 
   border: 1px solid var(--color-border-strong);
   border-radius: 9px;
-  background-color: white;
+  background-color: var(--color-control);
 
   font-size: 12px;
   font-weight: 700;

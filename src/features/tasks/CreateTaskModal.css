@@ -8,7 +8,7 @@
 
   padding: 16px;
 
-  background-color: rgba(30, 26, 20, 0.4);
+  background-color: light-dark(rgba(30, 26, 20, 0.4), rgb(0 0 0 / 65%));
 
   z-index: 1000;
 }
@@ -65,7 +65,7 @@
 
   border: 1px solid var(--color-border-strong);
   border-radius: 10px;
-  background-color: white;
+  background-color: var(--color-control);
 
   outline: none;
 }
@@ -102,16 +102,16 @@
 }
 
 .task-modal-actions button[type="button"] {
-  background-color: #e8e3d6;
+  background-color: var(--color-secondary);
 }
 
 .task-modal-actions button[type="submit"] {
   background-color: var(--color-olive);
-  color: white;
+  color: var(--color-on-accent);
 }
 
 .task-modal-actions button:disabled {
-  background-color: #d8cfc0;
+  background-color: var(--color-disabled);
   cursor: default;
 }
 
@@ -120,10 +120,10 @@
   padding: 10px 12px;
 
   border-radius: 10px;
-  background-color: #fbecea;
+  background-color: var(--color-danger-soft);
 
   font-size: 13px;
-  color: #8a3a33;
+  color: var(--color-danger-text);
 }
 
 .input-error {
