@@ -1,4 +1,5 @@
 import { USE_LOCAL_DATA } from "../../services/apiMode";
+import ThemeToggle from "../../components/ThemeToggle/ThemeToggle";
 
 //логотип над формами входа и регистрации
 export default function AuthLogo() {
@@ -10,6 +11,7 @@ export default function AuthLogo() {
         </svg>
       </span>
       StudyHub
+      <ThemeToggle />
       {USE_LOCAL_DATA && <small className="auth-local-label">Локальный режим</small>}
     </div>
   );

@@ -99,17 +99,19 @@
 /* на узком экране меню переезжает под логотип и прокручивается */
 @media (max-width: 900px) {
   .navbar {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-wrap: wrap;
     gap: 10px;
 
     padding: 10px 16px;
   }
 
+  .navbar-logo { margin-right: auto; }
+
   .navbar-links {
     position: static;
     transform: none;
-
+    order: 2;
+    flex-basis: 100%;
     max-width: 100%;
     overflow-x: auto;
   }
@@ -179,16 +181,30 @@
 /* на телефоне — в правом верхнем углу, рядом с логотипом */
 @media (max-width: 900px) {
   .navbar-right {
-    position: absolute;
-    top: 12px;
-    right: 16px;
+    display: contents;
+  }
+
+  .navbar-user {
+    max-width: 24vw;
+    overflow: hidden;
+  }
+
+  .navbar-user-avatar {
+    flex-shrink: 0;
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 540px) {
   .navbar-user {
-    padding-right: 4px;
+    padding: 4px;
+    gap: 0;
     font-size: 0;
+  }
+
+  .navbar-focus {
+    order: 1;
+    flex-basis: 100%;
+    text-align: center;
   }
 }
 
@@ -198,6 +214,7 @@
     top: 0;
     align-self: start;
     height: 100dvh;
+    overflow-y: auto;
     flex-direction: column;
     align-items: stretch;
     gap: 32px;

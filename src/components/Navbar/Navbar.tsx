@@ -2,6 +2,7 @@ import {Link, NavLink} from 'react-router-dom';
 import useAuth from "../../features/auth/useAuth";
 import useFocus from "../../features/focus/useFocus";
 import { formatClock } from "../../features/focus/focusUtils";
+import ThemeToggle from "../ThemeToggle/ThemeToggle";
 import "./Navbar.css";
 
 //маленькие линейные иконки для пунктов меню
@@ -85,6 +86,7 @@ export default function Navbar() {
           </Link>
         )}
 
+        <ThemeToggle />
         {name && (
           <NavLink to="/settings" className="navbar-user" title="Настройки профиля">
             <span className="navbar-user-avatar" aria-hidden="true">
