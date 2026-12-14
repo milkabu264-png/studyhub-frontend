@@ -4,6 +4,7 @@ import { Atom, BookOpen, CodeXml, FlaskConical, Layers, Search } from "lucide-re
 import { get, roomPath, useResource, type RoomInfo } from "./community";
 import { capacityOf, categories, categoryOf, formats, type Category } from "./spaceOptions";
 import { OccupancyBar, Retry } from "./Shared";
+import RoomPreview from "./RoomPreview";
 import "./Catalog.css";
 
 const icons = { it: CodeXml, math: Atom, humanities: BookOpen, chemistry: FlaskConical, other: Layers };
@@ -67,9 +68,11 @@ export function CatalogCard({ room, badge, children }: CatalogCardProps) {
     <div className="catalog-details">{children}</div>
   </article>;
 
-  return <Link className="catalog-card" to={roomPath(room.id)} title={room.goal}>
-    {summary}
-  </Link>;
+  return <RoomPreview room={room}>
+    <Link className="catalog-card" to={roomPath(room.id)}>
+      {summary}
+    </Link>
+  </RoomPreview>;
 }
 
 export default function Catalog() {

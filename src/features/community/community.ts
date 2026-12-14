@@ -194,6 +194,15 @@ export function useResource<T>(path: string | (() => Promise<T>), topic: string,
   return { data: active?.data, error: active?.error, received: active?.received ?? 0, reload };
 }
 
+export function useRoomClock(serverTime: string, received: number) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(tick);
+  }, []);
+  return Date.parse(serverTime) + Math.max(0, now - received);
+}
+
 export function useAction(inline = false) {
   const [error, setError] = useState("");
   const toast = useToast();

@@ -6,36 +6,20 @@ import useConfirm from "../../components/ConfirmDialog/useConfirm";
 import useToast from "../../components/Toast/useToast";
 import HomePage from "../../pages/HomePage/HomePage";
 import FocusPanel from "../focus/FocusPanel";
-import { formatClock } from "../focus/focusUtils";
-import { change, communityPath, friendsPath, refresh, roomPath, useAction, useResource,
-  type Community, type Participant, type RoomDetails } from "./community";
+import { TimerStatus } from "./RoomFocus";
+import { change, communityPath, friendsPath, refresh, roomPath, useAction, useResource, useRoomClock,
+  type Community, type RoomDetails } from "./community";
 import { Avatar, OccupancyBar, Retry } from "./Shared";
 import { Access, JoinRoomCard, SpaceForm } from "./Spaces";
 import Chat from "./Chat";
 import { capacityOf, categories, categoryOf, formats, isFull } from "./spaceOptions";
 
-function TimerStatus({ member, now }: { member: Participant; now: number }) {
-  const running = member.runningSince !== null;
-  const elapsed = (member.focusedMs ?? 0) + (member.runningSince ? Math.max(0, now - Date.parse(member.runningSince)) : 0);
-  if (!member.plannedSeconds || elapsed >= member.plannedSeconds * 1000)
-    return <span className="co-status">Не в фокусе</span>;
-  return <>
-    <span className={"co-status " + (running ? "running" : "paused")}>{running ? "В фокусе" : "На паузе"}</span>
-    <span className="co-elapsed">{formatClock(Math.floor(elapsed / 1000) * 1000)}</span>
-  </>;
-}
-
 function Participants({ data, received, me }: { data: RoomDetails; received: number; me: number }) {
   const { members, room, excluded } = data;
   const admin = me === room.adminId;
-  const [now, setNow] = useState(Date.now);
+  const serverNow = useRoomClock(data.serverTime, received);
   const confirm = useConfirm();
   const { busy, run } = useAction();
-  useEffect(() => {
-    const tick = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(tick);
-  }, []);
-  const serverNow = Date.parse(data.serverTime) + Math.max(0, now - received);
   function moderate(peer: number, exclude: boolean) {
     void run(async () => {
       if (exclude && !await confirm({
