@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Globe2, LockKeyhole, Plus, Search, UsersRound } from "lucide-react";
 import { change, communityPath, refresh, roomPath, useAction, useResource, type RoomInfo } from "./community";
 import { Modal, Retry } from "./Shared";
+import { categories, categoryOf, formats, isFull } from "./spaceOptions";
+import { FOCUS_MAX_SECONDS, FOCUS_MIN_SECONDS } from "../../types/focus";
 
 export function SpaceForm({ room, close }: { room?: RoomInfo; close: () => void }) {
   const { busy, run, error } = useAction(true);
@@ -12,6 +14,9 @@ export function SpaceForm({ room, close }: { room?: RoomInfo; close: () => void 
     const form = new FormData(event.currentTarget);
     const input = {
       name: form.get("name"), goal: form.get("goal"), closed: room?.closed ?? form.get("type") === "closed",
+      category: form.get("category"), format: form.get("format"),
+      capacity: form.get("capacity") ? Number(form.get("capacity")) : null,
+      focusMinutes: Number(form.get("focusMinutes")),
     };
     void run(async () => {
       if (room) {
@@ -31,6 +36,22 @@ export function SpaceForm({ room, close }: { room?: RoomInfo; close: () => void 
         defaultValue={room?.name} placeholder="Математика" autoFocus /></label>
       <label>Учебная цель<textarea className="co-field" name="goal" rows={3}
         defaultValue={room?.goal} placeholder="Разбираем уравнения" maxLength={200} required /></label>
+      <label>Категория
+        <select className="co-field" name="category" defaultValue={room ? categoryOf(room) : "other"}>
+          {Object.entries(categories).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </label>
+      <label>Формат занятий
+        <select className="co-field" name="format" defaultValue={room?.format ?? "quiet"}>
+          {Object.entries(formats).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </label>
+      <div className="co-space-numbers">
+        <label>Всего мест<input className="co-field" name="capacity" type="number" min={Math.max(2, room?.memberCount ?? 0)}
+          defaultValue={room ? room.capacity ?? "" : 10} required={!room || room.capacity != null} placeholder="Без лимита" /></label>
+        <label>Фокус, мин<input className="co-field" name="focusMinutes" type="number" required
+          min={FOCUS_MIN_SECONDS / 60} max={FOCUS_MAX_SECONDS / 60} defaultValue={room?.focusMinutes ?? 25} /></label>
+      </div>
       {!room && <fieldset>
         <legend>Доступ</legend>
         <label><input type="radio" name="type" value="closed" defaultChecked /> Закрытое · по приглашению друга</label>
@@ -69,14 +90,17 @@ export function RoomCard({ room }: { room: RoomInfo }) {
   return <article className="co-box co-room-card">
     <div className="co-between">
       <Access room={room} />
-      <span className="co-muted"><UsersRound size={15} /> {room.memberCount}</span>
+      <span className="co-muted"><UsersRound size={15} /> {room.memberCount}{room.capacity && `/${room.capacity}`}</span>
     </div>
     <h3><Link to={roomPath(room.id)}>{room.name}</Link></h3>
+    <small>{categories[categoryOf(room)]}</small>
     <p>{room.goal}</p>
     {room.invitedBy && <small>Приглашение от {room.invitedBy}</small>}
     <div className="co-actions">
       {room.joined ? <Link className="co-text" to={roomPath(room.id)}>Открыть <ArrowRight size={16} /></Link>
-        : <button className="co-btn" disabled={busy} onClick={() => respond(true)}>Вступить</button>}
+        : <button className="co-btn" disabled={busy || isFull(room)} onClick={() => respond(true)}>
+            {isFull(room) ? "Нет мест" : "Вступить"}
+          </button>}
       {room.invitedBy && <button className="co-text" disabled={busy}
         onClick={() => respond(false)}>Отклонить</button>}
     </div>

@@ -15,12 +15,12 @@ const SAVE_MESSAGES: Record<FocusSaveStatus, string> = {
   failed: "Не удалось сохранить сессию.",
 };
 
-export default function FocusPanel({ spaceId }: { spaceId?: string }) {
+export default function FocusPanel({ spaceId, initialMinutes = 25 }: { spaceId?: string; initialMinutes?: number }) {
   const focus = useFocus();
   const confirm = useConfirm();
 
-  const [hours, setHours] = useState("0");
-  const [minutes, setMinutes] = useState("25");
+  const [hours, setHours] = useState(String(Math.floor(initialMinutes / 60)));
+  const [minutes, setMinutes] = useState(String(initialMinutes % 60));
 
   async function handleStart(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

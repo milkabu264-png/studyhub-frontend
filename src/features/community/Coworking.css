@@ -79,10 +79,11 @@
 .co-modal { width: min(440px, 94vw); color: inherit; padding: 24px; }
 .co-modal::backdrop { background: light-dark(#27281964, rgb(0 0 0 / 65%)); }
 .co-modal > .co-between { margin-bottom: 18px; }
-.co-form { display: grid; gap: 16px; }
+.co-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.co-space-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .co-form label { display: block; font-weight: 600; }
 .co-form .co-field { display: block; font-weight: 400; margin-top: 6px; }
-.co-form fieldset { border: var(--line); padding: 12px; margin: 0; border-radius: 10px; }
+.co-form fieldset { min-width: 0; border: var(--line); padding: 12px; margin: 0; border-radius: 10px; }
 .co-form fieldset label { font-weight: 400; padding: 5px 0; }
 .co input { accent-color: var(--color-olive-dark); }
 

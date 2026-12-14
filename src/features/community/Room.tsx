@@ -11,6 +11,7 @@ import { change, communityPath, friendsPath, refresh, roomPath, useAction, useRe
 import { Avatar, Modal, Retry } from "./Shared";
 import { Access, RoomCard, SpaceForm } from "./Spaces";
 import Chat from "./Chat";
+import { categories, categoryOf, formats, isFull } from "./spaceOptions";
 
 function TimerStatus({ member, now }: { member: Participant; now: number }) {
   const running = member.runningSince !== null;
@@ -45,7 +46,7 @@ function Participants({ data, received, me }: { data: RoomDetails; received: num
     });
   }
   return <section>
-    <h2>Участники <span className="co-count">{members.length}</span></h2>
+    <h2>Участники <span className="co-count">{members.length}{room.capacity && `/${room.capacity}`}</span></h2>
     <div className="co-members">
       {members.map(member => <article className="co-member" key={member.id}>
         <Avatar person={member} />
@@ -118,9 +119,12 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
         <h1>{room.name}</h1>
         <Access room={room} />
       </div>
+      <small>{categories[categoryOf(room)]}{room.format && ` · ${formats[room.format]}`}</small>
       <p className="co-goal">{room.goal}</p>
       <div className="co-actions">
-        <button className="co-btn" onClick={() => setModal("invite")}><UserPlus size={16} />Пригласить</button>
+        <button className="co-btn" disabled={isFull(room)} onClick={() => setModal("invite")}>
+          <UserPlus size={16} />{isFull(room) ? "Нет мест" : "Пригласить"}
+        </button>
         <button className="co-text" onClick={() => void copy()}><Link2 size={16} />Скопировать ссылку</button>
         {room.adminId === me.id && <button className="co-icon" aria-label="Изменить пространство" title="Изменить пространство"
           onClick={() => setModal("edit")}><Pencil size={16} /></button>}
@@ -128,7 +132,7 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
       </div>
       <section className="co-box co-timer">
         <h2>Мой фокус в комнате</h2>
-        <FocusPanel spaceId={room.id} />
+        <FocusPanel key={room.focusMinutes} spaceId={room.id} initialMinutes={room.focusMinutes} />
       </section>
       <Participants data={data} received={received} me={me.id} />
     </div>

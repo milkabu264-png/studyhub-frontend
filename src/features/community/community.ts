@@ -4,6 +4,7 @@ import { API_URL, ApiRequestError, apiRequest, getErrorMessage, getToken } from 
 import useToast from "../../components/Toast/useToast";
 import { USE_LOCAL_DATA, LOCAL_DATA_KEY } from "../../services/apiMode";
 import type { LocalState } from "../../services/local/storage";
+import type { SpaceOptions } from "./spaceOptions";
 
 export interface Person {
   id: number;
@@ -14,7 +15,7 @@ export interface Contact extends Person {
   state: "sent" | "received" | "friend";
 }
 
-export interface RoomInfo {
+export interface RoomInfo extends SpaceOptions {
   id: string;
   name: string;
   goal: string;

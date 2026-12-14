@@ -1,9 +1,11 @@
 import type { Message, Person, RoomInfo } from "../../features/community/community";
+import { categories, formats, isFull, type SpaceOptions } from "../../features/community/spaceOptions";
+import { FOCUS_MAX_SECONDS, FOCUS_MIN_SECONDS } from "../../types/focus";
 import { expire, leaveFocus } from "./focus";
 import { fail, type LocalAccount, type LocalState } from "./storage";
 
 type Pair = { sender: number; recipient: number };
-type RoomFields = Pick<RoomInfo, "name" | "goal" | "closed">;
+type RoomFields = Pick<RoomInfo, "name" | "goal" | "closed"> & SpaceOptions;
 interface Room extends RoomFields {
   id: string;
   members: number[];
@@ -47,12 +49,19 @@ export function removeProfile(db: LocalState, id: number) {
   pruneRooms(state);
 }
 
-function roomFields(input: RoomFields) {
+function roomFields(input: RoomFields, members = 1) {
   const name = input.name.trim();
   const goal = input.goal.trim();
   if (!name || name.length > 80) fail(400, "Введите название до 80 символов");
   if (!goal || goal.length > 200) fail(400, "Введите цель до 200 символов");
-  return { name, goal, closed: input.closed };
+  const { category = "other", capacity, format, focusMinutes } = input;
+  if (!Object.hasOwn(categories, category)) fail(400, "Выберите категорию");
+  if (capacity != null && (!Number.isSafeInteger(capacity) || capacity < Math.max(2, members)))
+    fail(400, "Вместимость не может быть меньше двух или числа участников");
+  if (format && !Object.hasOwn(formats, format)) fail(400, "Выберите формат занятий");
+  if (focusMinutes != null && (!Number.isInteger(focusMinutes) || focusMinutes * 60 < FOCUS_MIN_SECONDS || focusMinutes * 60 > FOCUS_MAX_SECONDS))
+    fail(400, "Укажите время фокуса от 1 до 720 минут");
+  return { name, goal, closed: input.closed, category, capacity, format, focusMinutes };
 }
 
 // A single browser profile owns the shared demo data. Every tab signs in independently.
@@ -70,6 +79,7 @@ export function communityRequest(
     const invitation = r.invites.find(i => i.recipient === id);
     return {
       id: r.id, name: r.name, goal: r.goal, closed: r.closed, memberCount: r.members.length,
+      category: r.category ?? "other", capacity: r.capacity, format: r.format, focusMinutes: r.focusMinutes,
       adminId: r.members[0], joined: r.members.includes(id),
       invitedBy: invitation ? profile(invitation.sender).nickname : null,
     };
@@ -158,6 +168,7 @@ export function communityRequest(
   const admin = card.adminId === id;
   if (!card.joined && room.closed && !card.invitedBy) fail(403, "Для входа нужно приглашение друга");
   if (action === "join" || action === "invitation") {
+    if (action === "join" && !card.joined && isFull(card)) fail(409, "В комнате нет свободных мест");
     room.invites = room.invites.filter(i => i.recipient !== id);
     if (action === "join" && !card.joined) room.members.push(id);
     return;
@@ -179,6 +190,7 @@ export function communityRequest(
   if (action === "messages") return chat({ spaceId: key });
   const peer = Number(target);
   if (action === "invite") {
+    if (isFull(card)) fail(409, "В комнате нет свободных мест");
     if (!contact(peer)?.accepted) fail(403, "Приглашать можно только друзей");
     if (room.members.includes(peer) || room.excluded.includes(peer) || room.invites.some(i => i.recipient === peer))
       fail(409, "Пользователь уже приглашён или доступ ограничен");
@@ -196,8 +208,7 @@ export function communityRequest(
   } else if (action === "excluded") {
     room.excluded = room.excluded.filter(uid => uid !== peer);
   } else if (method === "PUT") {
-    const fields = roomFields(readBody<RoomFields>());
-    room.name = fields.name;
-    room.goal = fields.goal;
+    const fields = roomFields(readBody<RoomFields>(), room.members.length);
+    Object.assign(room, fields, { closed: room.closed });
   } else fail(404, "Действие недоступно");
 }
