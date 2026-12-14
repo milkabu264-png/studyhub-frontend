@@ -8,16 +8,6 @@
   box-shadow: var(--shadow);
 }
 
-.co .co-catalog .co-btn.primary {
-  background: var(--catalog-green);
-  border-radius: 12px;
-  font-size: 15px;
-}
-
-.co .co-catalog .co-btn.primary:hover:enabled {
-  background: light-dark(#325738, var(--color-accent-hover));
-}
-
 .catalog-filters {
   display: grid;
   gap: 14px;
@@ -88,7 +78,7 @@
 }
 a.catalog-card:hover,
 a.catalog-card:focus-visible {
-  border-color: var(--catalog-green);
+  border-color: var(--color-primary);
   background: var(--color-surface-muted);
 }
 .catalog-title {
@@ -108,7 +98,7 @@ a.catalog-card:focus-visible {
   font-weight: 500;
 }
 .catalog-occupancy {
-  color: var(--catalog-green);
+  color: var(--color-primary);
   font-variant-numeric: tabular-nums;
   font-size: 17px;
 }
@@ -121,7 +111,6 @@ a.catalog-card:focus-visible {
   .co-catalog > .co-between { flex-wrap: nowrap; gap: 8px; }
   .co-catalog > .co-between h1 { font-size: clamp(19px, 5.6vw, 23px); overflow-wrap: normal; }
   .co-catalog > .co-between button { flex-shrink: 0; }
-  .co .co-catalog .co-btn.primary { padding: 9px; font-size: 13px; }
   .catalog-filters { gap: 12px; }
   .catalog-categories { gap: 3px; }
   .catalog-categories button { padding: 8px 9px; font-size: 13px; }

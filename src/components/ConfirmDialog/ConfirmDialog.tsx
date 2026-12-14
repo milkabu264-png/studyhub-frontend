@@ -42,6 +42,7 @@ export default function ConfirmDialog({
         <div className="modal-actions">
           <button
             type="button"
+            className="button"
             onClick={onCancel}
           >
             {cancelText}
@@ -49,7 +50,7 @@ export default function ConfirmDialog({
 
           <button
             type="button"
-            className={danger ? "modal-submit modal-danger" : "modal-submit"}
+            className={danger ? "button button-danger" : "button button-primary"}
             disabled={confirmDisabled}
             onClick={onConfirm}
           >

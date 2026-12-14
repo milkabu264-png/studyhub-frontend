@@ -69,46 +69,15 @@
 
 .note-form-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
-}
-
-.note-form-submit {
-  padding: 10px 18px;
-
-  border: none;
-  border-radius: 10px;
-  background-color: var(--color-accent);
-
-  font-weight: 700;
-  color: var(--color-on-accent);
-  cursor: pointer;
-}
-
-.note-form-submit:hover {
-  background-color: var(--color-accent-hover);
 }
 
 /* в режиме редактирования форма подсвечена оливковой рамкой */
 .note-form-editing {
   border-color: var(--color-olive);
   box-shadow: 0 0 0 3px var(--color-sage);
-}
-
-.note-form-cancel {
-  padding: 10px 16px;
-
-  border: none;
-  border-radius: 10px;
-  background-color: var(--color-secondary);
-
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.note-form-submit:disabled {
-  background-color: var(--color-disabled);
-  cursor: default;
 }
 
 .note-form-server-error {

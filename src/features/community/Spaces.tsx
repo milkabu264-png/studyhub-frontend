@@ -63,7 +63,7 @@ export function SpaceForm({ room, close }: { room?: RoomInfo; close: () => void 
         <label><input type="radio" name="type" value="open" /> Открытое · доступно в каталоге</label>
       </fieldset>}
       {error && <div role="alert" className="co-notice">{error}</div>}
-      <button className="co-btn primary" disabled={busy}>{room ? "Сохранить" : "Создать"}</button>
+      <button className="button button-primary" disabled={busy}>{room ? "Сохранить" : "Создать"}</button>
     </form>
   </Modal>;
 }
@@ -96,10 +96,10 @@ export function JoinRoomCard({ room }: { room: RoomInfo }) {
     <p>{room.goal}</p>
     {room.invitedBy && <small>Приглашение от {room.invitedBy}</small>}
     <div className="co-actions">
-      <button className="co-btn primary" disabled={busy || isFull(room)} onClick={() => respond(true)}>
+      <button className="button button-primary" disabled={busy || isFull(room)} onClick={() => respond(true)}>
         {isFull(room) ? "Нет мест" : "Вступить"}
       </button>
-      {room.invitedBy && <button className="co-text" disabled={busy}
+      {room.invitedBy && <button className="button button-danger-quiet" disabled={busy}
         onClick={() => respond(false)}>Отклонить</button>}
     </div>
   </CatalogCard>;
@@ -131,7 +131,7 @@ export default function Spaces({ rooms }: { rooms?: RoomInfo[] }) {
   return <div className="co-directory co-catalog">
     <div className="co-between">
       <h1>{rooms ? "Мои пространства" : "Коворкинг"}</h1>
-      <button className="co-btn primary" aria-label="Создать пространство" onClick={() => setCreating(true)}><Plus size={18} />Создать</button>
+      <button className="button button-primary" aria-label="Создать пространство" onClick={() => setCreating(true)}><Plus size={18} />Создать</button>
     </div>
     {rooms ? <MySpaces rooms={rooms} /> : <Catalog />}
     {creating && <SpaceForm close={() => setCreating(false)} />}

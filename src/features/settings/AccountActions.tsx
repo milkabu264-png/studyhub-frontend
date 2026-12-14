@@ -3,7 +3,6 @@ import { useState } from "react";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 
 import "./settings.css";
-import "./AccountActions.css";
 
 interface AccountActionsProps {
   onLogout: () => Promise<void>;
@@ -47,7 +46,7 @@ export default function AccountActions({ onLogout, onDelete }: AccountActionsPro
       <div className="settings-actions">
         <button
           type="button"
-          className="settings-button settings-button-secondary"
+          className="button"
           disabled={isBusy}
           onClick={() => void handleLogout()}
         >
@@ -56,7 +55,7 @@ export default function AccountActions({ onLogout, onDelete }: AccountActionsPro
 
         <button
           type="button"
-          className="account-delete-button"
+          className="button button-danger-quiet"
           onClick={() => setIsDeleteOpen(true)}
         >
           Удалить аккаунт

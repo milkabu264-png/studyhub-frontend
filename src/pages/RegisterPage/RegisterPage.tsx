@@ -132,7 +132,7 @@ function RegisterPage() {
 
           {error && <p className="auth-error" role="alert">{error}</p>}
 
-          <button type="submit" className="auth-submit" disabled={isSending}>
+          <button type="submit" className="button button-primary" disabled={isSending}>
             {isSending ? "Создаём…" : "Создать аккаунт"}
           </button>
         </form>

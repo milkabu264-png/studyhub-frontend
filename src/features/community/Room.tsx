@@ -127,7 +127,7 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
       <OccupancyBar room={room} />
       <p className="co-goal">{room.goal}</p>
       <div className="co-actions">
-        <button className="co-btn" disabled={isFull(room)} onClick={() => setModal("invite")}>
+        <button className="button" disabled={isFull(room)} onClick={() => setModal("invite")}>
           <UserPlus size={16} />{isFull(room) ? "Нет мест" : "Пригласить"}
         </button>
         <button className="co-text" onClick={() => void copy()}><Link2 size={16} />Скопировать ссылку</button>
@@ -150,7 +150,7 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
       {room.closed && <p className="co-muted">Войти смогут друзья, которые примут приглашение.</p>}
       {choices.map(friend => <div className="co-person" key={friend.id}>
         <Avatar person={friend} /><strong className="co-person-name">{friend.nickname}</strong>
-        <button className="co-btn" disabled={inviteAction.busy || invited.includes(friend.id)}
+        <button className="button" disabled={inviteAction.busy || invited.includes(friend.id)}
           onClick={() => void inviteAction.run(async () => {
             await change("/spaces/" + room.id + "/invite/" + friend.id);
             refresh("space/" + room.id);

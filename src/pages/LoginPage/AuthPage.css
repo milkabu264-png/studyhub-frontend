@@ -168,27 +168,6 @@
   color: var(--color-danger-text);
 }
 
-.auth-submit {
-  padding: 12px 18px;
-
-  border: none;
-  border-radius: 10px;
-  background-color: var(--color-accent);
-
-  font-weight: 700;
-  color: var(--color-on-accent);
-  cursor: pointer;
-}
-
-.auth-submit:hover {
-  background-color: var(--color-accent-hover);
-}
-
-.auth-submit:disabled {
-  background-color: var(--color-disabled);
-  cursor: default;
-}
-
 .auth-footer {
   margin: 0;
 

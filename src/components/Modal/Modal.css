@@ -77,42 +77,6 @@ html:has(.modal[open]) {
   margin-top: 6px;
 }
 
-.modal-actions button {
-  padding: 10px 16px;
-  border: none;
-  border-radius: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  background: var(--color-secondary);
-}
-
-.modal-actions button:enabled:hover {
-  background: var(--color-secondary-hover);
-}
-
-.modal-actions .modal-submit {
-  color: var(--color-on-accent);
-  background: var(--color-olive);
-}
-
-.modal-actions .modal-submit:enabled:hover {
-  background: var(--color-olive-dark);
-}
-
-.modal-actions .modal-danger {
-  background: var(--color-danger);
-}
-
-.modal-actions .modal-danger:enabled:hover {
-  background: color-mix(in srgb, var(--color-danger), var(--color-text) 14%);
-}
-
-.modal-actions button:disabled {
-  background: var(--color-secondary);
-  color: var(--color-muted);
-  cursor: default;
-}
-
 @media (max-width: 420px) {
   .modal-actions button {
     flex: 1 1 auto;

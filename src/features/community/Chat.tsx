@@ -106,7 +106,7 @@ export default function Chat({ userId, space, peer, title }: ChatProps) {
             event.currentTarget.form?.requestSubmit();
           }
         }} />
-      <button className="co-btn primary" aria-label="Отправить" disabled={!data || !draft.trim() || busy}><Send size={17} /></button>
+      <button className="button button-primary" aria-label="Отправить" disabled={!data || !draft.trim() || busy}><Send size={17} /></button>
     </form>
   </section>;
 }

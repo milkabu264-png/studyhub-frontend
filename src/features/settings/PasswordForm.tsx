@@ -105,7 +105,7 @@ export default function PasswordForm({ onSave }: PasswordFormProps) {
       {serverError && <p className="settings-server-error" role="alert">{serverError}</p>}
 
       <div className="settings-actions">
-        <button type="submit" className="settings-button" disabled={!isFilled || isSaving}>
+        <button type="submit" className="button button-primary" disabled={!isFilled || isSaving}>
           {isSaving ? "Сохраняем…" : "Сменить пароль"}
         </button>
 

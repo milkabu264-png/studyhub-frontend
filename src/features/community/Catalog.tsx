@@ -111,7 +111,7 @@ export default function Catalog() {
     {data && <section className="catalog-results">
       <h2 aria-live="polite">Найдено комнат: {rooms.length}</h2>
       {rooms.slice(0, limit).map(room => <CatalogCard key={room.id} room={room} />)}
-      {rooms.length > limit && <button className="co-btn" onClick={() => setLimit(limit + pageSize)}>Показать ещё</button>}
+      {rooms.length > limit && <button className="button" onClick={() => setLimit(limit + pageSize)}>Показать ещё</button>}
       {!rooms.length && <div className="catalog-empty">
         {!data.length ? "Открытых пространств пока нет" : <>
           <p>Подходящих комнат нет</p>

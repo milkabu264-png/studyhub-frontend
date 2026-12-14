@@ -155,14 +155,14 @@ export default function NoteForm({
         {editingNote && onCancelEdit && (
           <button
             type="button"
-            className="note-form-cancel"
+            className="button"
             onClick={onCancelEdit}
           >
             Отмена
           </button>
         )}
 
-        <button type="submit" className="note-form-submit" disabled={isSaving}>
+        <button type="submit" className="button button-primary" disabled={isSaving}>
           {isSaving ? "Сохраняем…" : editingNote ? "Сохранить изменения" : "Сохранить"}
         </button>
       </div>

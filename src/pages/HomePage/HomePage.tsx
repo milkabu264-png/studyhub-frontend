@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 
 import CreateTaskModal from "../../features/tasks/CreateTaskModal";
 import TaskList from "../../features/tasks/TaskList";
@@ -189,7 +189,9 @@ export default function HomePage({ compact = false }: { compact?: boolean }) {
       <section className="co-box co-tasks">
         <div className="co-between">
           <h2>Личные задачи</h2>
-          <button className="co-text" disabled={isPast} onClick={() => setModal({ mode: "create", date: selectedDate })}>+ Добавить</button>
+          <button className="button button-primary" disabled={isPast} onClick={() => setModal({ mode: "create", date: selectedDate })}>
+            <Plus /> Добавить
+          </button>
         </div>
         <strong>{getDateLabel(selectedDate)}</strong>
         {selectedDate !== today && <button className="co-text" onClick={() => selectDate(today)}>Сегодня</button>}
@@ -245,12 +247,13 @@ export default function HomePage({ compact = false }: { compact?: boolean }) {
 
         <button
           type="button"
-          className="home-add-button"
+          className="button button-primary home-add-button"
+          aria-label="+ Добавить задачу"
           disabled={isPast}
           title={isPast ? "На прошедший день задачу добавить нельзя" : undefined}
           onClick={() => setModal({ mode: "create", date: selectedDate })}
         >
-          + Добавить задачу
+          <Plus /> Добавить задачу
         </button>
       </div>
 

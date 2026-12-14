@@ -177,12 +177,13 @@ export default function CreateTaskModal({
         <div className="modal-actions">
           <button
             type="button"
+            className="button"
             onClick={onClose}
           >
             Отмена
           </button>
 
-          <button className="modal-submit" type="submit" disabled={isSaving}>
+          <button className="button button-primary" type="submit" disabled={isSaving}>
             {isSaving ? "Сохраняем…" : editingTask ? "Сохранить" : "Создать"}
           </button>
         </div>

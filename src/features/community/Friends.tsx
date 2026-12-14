@@ -31,14 +31,14 @@ function FriendRow({ person, contact, me }: { person: Person; contact?: Contact;
     <div className="co-person-name"><strong>{person.nickname}</strong><small>ID {person.id}</small></div>
     <div className="co-actions">
       {person.id === me ? <span>Это вы</span> : !contact ?
-        <button className="co-btn primary" disabled={busy} onClick={() => act(path, "POST", "Заявка отправлена")}>
+        <button className="button button-primary" disabled={busy} onClick={() => act(path, "POST", "Заявка отправлена")}>
           <UserPlus size={16} /> Добавить в друзья
         </button> :
         <>
-          {friend && <Link className="co-btn" to={friendsPath + "/" + person.id}><MessageCircle size={16} />Написать</Link>}
-          {contact.state === "received" && <button className="co-btn primary" disabled={busy}
+          {friend && <Link className="button" to={friendsPath + "/" + person.id}><MessageCircle size={16} />Написать</Link>}
+          {contact.state === "received" && <button className="button button-primary" disabled={busy}
             onClick={() => act(path + "/accept", "POST", "Заявка принята")}>Принять</button>}
-          <button className="co-text" disabled={busy} onClick={() => void remove()}>
+          <button className="button button-danger-quiet" disabled={busy} onClick={() => void remove()}>
             {friend ? "Удалить" : contact.state === "sent" ? "Отозвать" : "Отклонить"}
           </button>
         </>}
@@ -61,7 +61,7 @@ function FriendSearch({ me, contacts }: Community) {
     <form className="co-search" onSubmit={find}>
       <input className="co-field" placeholder="Точный ник или ID" aria-label="Ник или ID" required maxLength={25}
         readOnly={busy} value={query} onChange={event => { setQuery(event.target.value); setResult(undefined); }} />
-      <button className="co-btn primary" disabled={busy || !query.trim()}><Search size={16} />Найти</button>
+      <button className="button button-primary" disabled={busy || !query.trim()}><Search size={16} />Найти</button>
     </form>
     {result && <FriendRow person={result} contact={contacts.find(c => c.id === result.id)} me={me.id} />}
   </section>;
@@ -109,7 +109,7 @@ export default function Friends({ community }: { community: Community }) {
   return <div className="co-directory">
     <div className="co-between">
       <h1>Друзья</h1>
-      <button className="co-btn" onClick={() => setEditing(true)}><Pencil size={15} />{me.nickname} · ID {me.id}</button>
+      <button className="button" onClick={() => setEditing(true)}><Pencil size={15} />{me.nickname} · ID {me.id}</button>
     </div>
     <FriendSearch {...community} />
     {received.length > 0 && section("Входящие заявки", received)}
@@ -120,7 +120,7 @@ export default function Friends({ community }: { community: Community }) {
         <label>Ник<input className="co-field" name="nickname" autoFocus defaultValue={me.nickname} required minLength={3} maxLength={24} /></label>
         <small>От 3 до 24 символов. Начните с буквы, затем используйте буквы, цифры и знак _.</small>
         {error && <p role="alert" className="co-notice">{error}</p>}
-        <button className="co-btn primary" disabled={busy}>Сохранить</button>
+        <button className="button button-primary" disabled={busy}>Сохранить</button>
       </form>
     </Modal>}
   </div>;

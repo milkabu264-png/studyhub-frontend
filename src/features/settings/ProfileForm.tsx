@@ -175,7 +175,7 @@ export default function ProfileForm({ user, onSave }: ProfileFormProps) {
       <div className="settings-actions">
         <button
           type="submit"
-          className="settings-button"
+          className="button button-primary"
           disabled={!isChanged || isSaving}
         >
           {isSaving ? "Сохраняем…" : "Сохранить"}

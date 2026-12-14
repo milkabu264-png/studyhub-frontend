@@ -71,7 +71,7 @@ export default function FocusPanel({ spaceId, initialMinutes = 25 }: { spaceId?:
           </p>
         )}
 
-        <button type="button" className="focus-button focus-button-primary" onClick={focus.dismissSummary}>
+        <button type="button" className="button button-primary" onClick={focus.dismissSummary}>
           Готово
         </button>
       </div>
@@ -114,16 +114,16 @@ export default function FocusPanel({ spaceId, initialMinutes = 25 }: { spaceId?:
 
         <div className="focus-actions">
           {focus.phase === "running" ? (
-            <button type="button" className="focus-button" onClick={focus.pause} disabled={focus.busy || focus.remainingMs === 0}>
+            <button type="button" className="button" onClick={focus.pause} disabled={focus.busy || focus.remainingMs === 0}>
               Пауза
             </button>
           ) : (
-            <button type="button" className="focus-button focus-button-primary" onClick={focus.resume} disabled={focus.busy}>
+            <button type="button" className="button button-primary" onClick={focus.resume} disabled={focus.busy}>
               Продолжить
             </button>
           )}
 
-          <button type="button" className="focus-button" onClick={() => void handleStop()} disabled={focus.busy || focus.remainingMs === 0}>
+          <button type="button" className="button" onClick={() => void handleStop()} disabled={focus.busy || focus.remainingMs === 0}>
             Стоп
           </button>
         </div>
@@ -179,13 +179,13 @@ export default function FocusPanel({ spaceId, initialMinutes = 25 }: { spaceId?:
       {focus.restoreError && (
         <div className="focus-actions">
           <p className="focus-error" role="alert">{focus.restoreError}</p>
-          <button type="button" className="focus-button" onClick={focus.retryActive} disabled={focus.busy}>
+          <button type="button" className="button" onClick={focus.retryActive} disabled={focus.busy}>
             Проверить таймер снова
           </button>
         </div>
       )}
 
-      <button type="submit" className="focus-button focus-button-primary focus-start" disabled={focus.busy || !focus.canStart}>
+      <button type="submit" className="button button-primary focus-start" disabled={focus.busy || !focus.canStart}>
         Старт
       </button>
 

@@ -124,39 +124,8 @@
   width: 100%;
 }
 
-.focus-actions .focus-button {
+.focus-actions .button {
   flex: 1;
-}
-
-.focus-button {
-  padding: 11px 18px;
-
-  border: 1px solid var(--color-border-strong);
-  border-radius: 10px;
-  background-color: var(--color-control);
-
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.focus-button:hover {
-  background-color: var(--color-surface-muted);
-}
-
-.focus-button-primary {
-  border-color: var(--color-accent);
-  background-color: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.focus-button-primary:hover {
-  background-color: var(--color-accent-hover);
-}
-
-.focus-button:disabled {
-  border-color: var(--color-disabled);
-  background-color: var(--color-disabled);
-  cursor: default;
 }
 
 .focus-start {
