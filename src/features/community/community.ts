@@ -155,13 +155,13 @@ export function useConnection() {
 }
 
 // Ignore responses for an earlier room, search or dialog after the user switches context.
-export function useResource<T>(path: string, topic: string, merge?: (prior: T | undefined, data: T) => T) {
-  const [result, setResult] = useState<{ path: string; data?: T; error?: string; received: number }>();
+export function useResource<T>(path: string | (() => Promise<T>), topic: string, merge?: (prior: T | undefined, data: T) => T) {
+  const [result, setResult] = useState<{ path: typeof path; data?: T; error?: string; received: number }>();
   const sequence = useRef(0);
   const reload = useCallback(async () => {
     const current = ++sequence.current;
     try {
-      const data = await get<T>(path);
+      const data = typeof path === "string" ? await get<T>(path) : await path();
       if (sequence.current !== current) return;
       const received = Date.now();
       setResult(previous => ({

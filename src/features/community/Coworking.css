@@ -106,9 +106,6 @@
 .co-directory { max-width: 1100px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin: 0 auto; padding: 0 10px 24px; }
 .co-directory > section > h2 { margin-bottom: 15px; }
 .co-search { margin: 10px 0 16px; }
-.co-catalog-search { margin: 0; }
-.co-catalog-search .co-field { padding: 13px 18px; border-radius: 24px; }
-.co-catalog-search .co-btn { padding: 13px 20px; border-radius: 24px; }
 .co-search:last-child { margin-bottom: 0; }
 .co-search .co-btn { min-height: 42px; flex-shrink: 0; white-space: nowrap; }
 .co-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 15px; margin-bottom: 10px; }
@@ -251,7 +248,6 @@
   .co-tabs { gap: 2px; margin-bottom: 18px; }
   .co-tabs a { padding: 10px 5px; font-size: 13px; overflow-wrap: normal; }
   .co-tabs .co-count { padding: 2px 6px; margin-left: 3px; }
-  .co-catalog-search .co-btn { padding-inline: 12px; }
   .co-room, .co-direct { grid-template-columns: minmax(0, 1fr); }
   .co-room-chat { grid-row: auto; position: static; height: 420px; min-height: 0; }
   .co-middle { grid-row: 1; }
@@ -280,7 +276,6 @@
 }
 @media (max-width: 375px) {
   .co-tabs a { padding-inline: 3px; font-size: 12px; }
-  .co-catalog-search .co-field { padding-inline: 12px; }
   .co-members { grid-template-columns: minmax(0, 1fr); }
   .co-widgets { grid-template-columns: 36fr 64fr; }
   .co-widgets .co-fire { padding: 8px; }

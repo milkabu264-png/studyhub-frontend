@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Globe2, LockKeyhole, Plus, Search, UsersRound } from "lucide-react";
-import { change, communityPath, refresh, roomPath, useAction, useResource, type RoomInfo } from "./community";
-import { Modal, Retry } from "./Shared";
+import { ArrowRight, Globe2, LockKeyhole, Plus, UsersRound } from "lucide-react";
+import { change, communityPath, refresh, roomPath, useAction, type RoomInfo } from "./community";
+import { Modal } from "./Shared";
+import Catalog from "./Catalog";
 import { categories, categoryOf, formats, isFull } from "./spaceOptions";
 import { FOCUS_MAX_SECONDS, FOCUS_MIN_SECONDS } from "../../types/focus";
 
@@ -130,38 +131,9 @@ function MySpaces({ rooms }: { rooms: RoomInfo[] }) {
   </>;
 }
 
-function Catalog() {
-  const [query, setQuery] = useState("");
-  const [offset, setOffset] = useState(0);
-  const catalog = useResource<RoomInfo[]>("/spaces?q=" + encodeURIComponent(query) + "&offset=" + offset, "community");
-  return <>
-    <form className="co-search co-catalog-search" role="search" onSubmit={event => {
-      event.preventDefault();
-      setOffset(0);
-      const value = String(new FormData(event.currentTarget).get("search") ?? "").trim();
-      if (value === query && !offset) void catalog.reload();
-      setQuery(value);
-    }}>
-      <input className="co-field" name="search" type="search" maxLength={200} aria-label="Поиск пространств" placeholder="Название или учебная цель" />
-      <button className="co-btn" type="submit"><Search size={16} />Найти</button>
-    </form>
-    <section aria-live="polite">
-      <h2>Открытые пространства</h2>
-      {catalog.error && <Retry error={catalog.error} reload={catalog.reload} />}
-      {!catalog.data && !catalog.error && <p className="co-muted">Ищем пространства…</p>}
-      {catalog.data && (catalog.data.length ? <RoomCards rooms={catalog.data} /> :
-        <p className="co-muted">{query || offset ? "Пространства не найдены" : "Открытых пространств пока нет"}</p>)}
-      <div className="co-actions">
-        {offset > 0 && <button className="co-btn" onClick={() => setOffset(offset - 30)}>Назад</button>}
-        {catalog.data?.length === 30 && <button className="co-btn" onClick={() => setOffset(offset + 30)}>Далее</button>}
-      </div>
-    </section>
-  </>;
-}
-
 export default function Spaces({ rooms }: { rooms?: RoomInfo[] }) {
   const [creating, setCreating] = useState(false);
-  return <div className="co-directory">
+  return <div className={rooms ? "co-directory" : "co-directory co-catalog"}>
     <div className="co-between">
       <h1>{rooms ? "Мои пространства" : "Коворкинг"}</h1>
       <button className="co-btn primary" aria-label="Создать пространство" onClick={() => setCreating(true)}><Plus size={18} />Создать</button>

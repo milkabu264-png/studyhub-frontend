@@ -1,0 +1,159 @@
+.co-directory.co-catalog {
+  --catalog-green: light-dark(#427048, var(--color-accent));
+  max-width: 1080px;
+  padding: clamp(16px, 2.4vw, 32px);
+  gap: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+
+.co .co-catalog .co-btn.primary {
+  background: var(--catalog-green);
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.co .co-catalog .co-btn.primary:hover:enabled {
+  background: light-dark(#325738, var(--color-accent-hover));
+}
+
+.catalog-filters {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.catalog-query,
+.catalog-sort,
+.catalog-available {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.catalog-filters .co-field {
+  border-radius: 24px;
+  border-color: light-dark(#c6bdab, #828b85);
+  background: transparent;
+  font-size: 16px;
+}
+
+.catalog-query input.co-field {
+  padding: 12px 18px 12px 46px;
+}
+
+.catalog-query svg,
+.catalog-sort svg,
+.catalog-available svg {
+  position: absolute;
+  pointer-events: none;
+}
+
+.catalog-query svg { left: 17px; color: var(--ink-soft); }
+.catalog-sort svg { right: 16px; }
+.catalog-sort select.co-field {
+  appearance: none;
+  padding: 9px 42px 9px 18px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+}
+.catalog-sort option { background: var(--color-surface); }
+
+.catalog-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.catalog-categories button {
+  border-radius: 24px;
+  padding: 8px 14px;
+  background: none;
+  border: 0;
+  font-weight: 650;
+}
+
+.catalog-categories button:hover { background: var(--color-surface-muted); }
+.catalog-categories button[aria-pressed="true"] { background: var(--color-secondary); }
+
+.catalog-available {
+  gap: 9px;
+  width: fit-content;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.catalog-available input {
+  appearance: none;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  margin: 0;
+  border: 1px solid var(--ink-soft);
+  cursor: pointer;
+}
+.catalog-available input:checked { background: var(--color-text); border-color: var(--color-text); }
+.catalog-available svg { left: 3.5px; color: var(--color-surface); }
+.catalog-available input:not(:checked) + svg { visibility: hidden; }
+
+.catalog-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.co-catalog .catalog-results h2 { font-size: 17px; margin: 0 0 4px; }
+.catalog-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 18px 20px;
+  border: 1px solid light-dark(#d5ccb9, #636c66);
+  border-radius: 15px;
+}
+.catalog-card:hover,
+.catalog-card:focus-visible {
+  border-color: var(--catalog-green);
+  background: var(--color-surface-muted);
+}
+.catalog-card p {
+  color: light-dark(#625c52, #d0d7d1);
+  margin: 4px 0 0;
+  font-weight: 500;
+}
+.catalog-occupancy {
+  color: var(--catalog-green);
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+}
+.catalog-card progress {
+  grid-column: 1 / -1;
+  appearance: none;
+  overflow: hidden;
+  width: 100%;
+  height: 7px;
+  border-radius: 8px;
+  background: var(--color-secondary);
+  border: none;
+}
+.catalog-card progress::-webkit-progress-bar { background: var(--color-secondary); }
+.catalog-card progress::-webkit-progress-value { background: var(--catalog-green); border-radius: 8px; }
+.catalog-card progress::-moz-progress-bar { background: var(--catalog-green); border-radius: 8px; }
+.catalog-empty { padding: 28px 0; text-align: center; color: var(--ink-soft); }
+.catalog-empty p { margin: 0; }
+
+@media (max-width: 600px) {
+  .co-directory.co-catalog { padding: 14px; gap: 16px; }
+  .co .co-catalog .co-btn.primary { padding: 9px; font-size: 13px; }
+  .catalog-filters { gap: 12px; }
+  .catalog-categories { gap: 3px; }
+  .catalog-categories button { padding: 8px 9px; font-size: 13px; }
+  .catalog-card { gap: 10px 8px; padding: 13px 12px; }
+  .catalog-card h3, .catalog-occupancy { font-size: 15px; }
+  .catalog-card p { font-size: 12px; }
+  .catalog-card svg { width: 18px; }
+}
