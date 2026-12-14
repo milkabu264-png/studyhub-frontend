@@ -1,9 +1,10 @@
+import Modal from "../../components/Modal/Modal";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, MessageCircle, Pencil, Search, UserPlus } from "lucide-react";
 import useConfirm from "../../components/ConfirmDialog/useConfirm";
 import { change, friendsPath, get, refresh, useAction, type Community, type Contact, type Person } from "./community";
-import { Avatar, Modal } from "./Shared";
+import { Avatar } from "./Shared";
 import Chat from "./Chat";
 
 function FriendRow({ person, contact, me }: { person: Person; contact?: Contact; me: number }) {

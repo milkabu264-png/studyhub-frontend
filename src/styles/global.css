@@ -33,6 +33,7 @@
   --color-chart: #5b8c3c;
 
   --shadow: 0 1px 2px rgba(60, 50, 30, 0.04), 0 4px 14px rgba(60, 50, 30, 0.04);
+  --shadow-overlay: 0 4px 12px rgb(52 42 23 / 8%), 0 18px 48px rgb(52 42 23 / 18%);
   --skeleton: linear-gradient(90deg, #f6f1e6, #fbf7ee, #f6f1e6);
 }
 
@@ -67,6 +68,7 @@
   --color-chart: #7cda92;
 
   --shadow: 0 4px 14px rgb(0 0 0 / 16%);
+  --shadow-overlay: 0 4px 12px rgb(0 0 0 / 22%), 0 18px 48px rgb(0 0 0 / 38%);
   --skeleton: linear-gradient(90deg, #262b28, #353c37, #262b28);
 }
 

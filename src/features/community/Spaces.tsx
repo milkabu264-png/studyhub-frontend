@@ -1,8 +1,9 @@
+import Modal from "../../components/Modal/Modal";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Globe2, LockKeyhole, Plus, UsersRound } from "lucide-react";
 import { change, communityPath, refresh, roomPath, useAction, type RoomInfo } from "./community";
-import { Modal, OccupancyBar } from "./Shared";
+import { OccupancyBar } from "./Shared";
 import Catalog from "./Catalog";
 import { capacityOf, categories, categoryOf, formats, isFull, MAX_CAPACITY, MIN_CAPACITY } from "./spaceOptions";
 import { FOCUS_MAX_SECONDS, FOCUS_MIN_SECONDS } from "../../types/focus";
@@ -37,17 +38,19 @@ export function SpaceForm({ room, close }: { room?: RoomInfo; close: () => void 
         defaultValue={room?.name} placeholder="Математика" autoFocus /></label>
       <label>Учебная цель<textarea className="co-field" name="goal" rows={3}
         defaultValue={room?.goal} placeholder="Разбираем уравнения" maxLength={200} required /></label>
-      <label>Категория
-        <select className="co-field" name="category" defaultValue={room ? categoryOf(room) : "other"}>
-          {Object.entries(categories).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </select>
-      </label>
-      <label>Формат занятий
-        <select className="co-field" name="format" defaultValue={room?.format ?? "quiet"}>
-          {Object.entries(formats).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </select>
-      </label>
-      <div className="co-space-numbers">
+      <div className="co-form-row co-space-options">
+        <label>Категория
+          <select className="co-field" name="category" defaultValue={room ? categoryOf(room) : "other"}>
+            {Object.entries(categories).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <label>Формат занятий
+          <select className="co-field" name="format" defaultValue={room?.format ?? "quiet"}>
+            {Object.entries(formats).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="co-form-row">
         <label>Всего мест ({MIN_CAPACITY}–{MAX_CAPACITY})
           <input className="co-field" name="capacity" type="number" required
             min={Math.max(MIN_CAPACITY, room?.memberCount ?? 0)} max={MAX_CAPACITY}

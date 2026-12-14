@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import Modal from "../Modal/Modal";
 import type { ReactNode } from "react";
 
 import "./ConfirmDialog.css";
@@ -32,44 +32,16 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const cancelRef = useRef<HTMLButtonElement>(null);
-
-  //фокус на «Отмене» — случайный Enter ничего не удалит; Esc закрывает окно
-  useEffect(() => {
-    if (!children) {
-      cancelRef.current?.focus();
-    }
-
-    function handleKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onCancel();
-      }
-    }
-
-    document.addEventListener("keydown", handleKey);
-    return () => document.removeEventListener("keydown", handleKey);
-  }, [onCancel, children]);
-
   return (
-    <div className="confirm-overlay" onMouseDown={onCancel}>
-      <div
-        className="confirm-dialog"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="confirm-title"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <h2 id="confirm-title">{title}</h2>
-
+    <Modal title={title} close={onCancel} role="alertdialog">
+      <div className="confirm-dialog">
         {text && <div className="confirm-text">{text}</div>}
 
         {children}
 
-        <div className="confirm-actions">
+        <div className="modal-actions">
           <button
-            ref={cancelRef}
             type="button"
-            className="confirm-cancel"
             onClick={onCancel}
           >
             {cancelText}
@@ -77,7 +49,7 @@ export default function ConfirmDialog({
 
           <button
             type="button"
-            className={danger ? "confirm-ok confirm-ok-danger" : "confirm-ok"}
+            className={danger ? "modal-submit modal-danger" : "modal-submit"}
             disabled={confirmDisabled}
             onClick={onConfirm}
           >
@@ -85,6 +57,6 @@ export default function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -1,3 +1,4 @@
+import Modal from "../../components/Modal/Modal";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Link2, LogOut, Pencil, UserPlus, UserRoundMinus } from "lucide-react";
@@ -8,7 +9,7 @@ import FocusPanel from "../focus/FocusPanel";
 import { formatClock } from "../focus/focusUtils";
 import { change, communityPath, friendsPath, refresh, roomPath, useAction, useResource,
   type Community, type Participant, type RoomDetails } from "./community";
-import { Avatar, Modal, OccupancyBar, Retry } from "./Shared";
+import { Avatar, OccupancyBar, Retry } from "./Shared";
 import { Access, RoomCard, SpaceForm } from "./Spaces";
 import Chat from "./Chat";
 import { capacityOf, categories, categoryOf, formats, isFull } from "./spaceOptions";

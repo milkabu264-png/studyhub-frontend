@@ -1,6 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
-import { X } from "lucide-react";
 import { communityPath, friendsPath, mySpacesPath, type Community, type Person, type RoomInfo } from "./community";
 import { capacityOf } from "./spaceOptions";
 
@@ -27,22 +25,6 @@ export function Tabs({ community }: { community: Community }) {
 export function Avatar({ person }: { person: Person }) {
   const initials = person.nickname.startsWith("study_") ? String(person.id).slice(-2) : person.nickname[0].toUpperCase();
   return <span aria-hidden="true" className={"co-avatar co-tone-" + (person.id % 5)}>{initials}</span>;
-}
-
-export function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current!;
-    element.showModal();
-    return () => element.close();
-  }, []);
-  return <dialog className="co-modal" ref={dialog} onCancel={close} aria-label={title}>
-    <div className="co-between">
-      <h2>{title}</h2>
-      <button type="button" aria-label="Закрыть" className="co-icon" onClick={close}><X size={20} /></button>
-    </div>
-    {children}
-  </dialog>;
 }
 
 export function Retry({ error, reload }: { error: string; reload: () => void }) {
