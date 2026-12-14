@@ -12,10 +12,10 @@
   --color-border-strong: #ddd3bf;
 
   --color-text: #2e2a23;
-  --color-muted: #8a8274;
-  --color-soft: #b9b1a2;
+  --color-muted: #70685c;
+  --color-soft: #958b7b;
 
-  --color-accent: #c0613f;
+  --color-accent: #b35433;
   --color-accent-hover: #a9522f;
   --color-accent-soft: #f6e3da;
   --color-on-accent: #fff;
@@ -25,7 +25,7 @@
   --color-olive-dark: #55654e;
   --color-sage: #e6ebda;
 
-  --color-danger: #c94b4b;
+  --color-danger: #b83f3f;
   --color-danger-soft: #fbecea;
   --color-danger-text: #8a3a33;
 
@@ -72,8 +72,8 @@
   --skeleton: linear-gradient(90deg, #262b28, #353c37, #262b28);
 }
 
-:root[data-theme="dark"] ::placeholder {
-  color: var(--color-soft);
+::placeholder {
+  color: var(--color-muted);
   opacity: 1;
 }
 
@@ -104,6 +104,51 @@ select {
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+:where(a) {
+  color: var(--color-accent-text);
+  text-underline-offset: .2em;
+  text-decoration-thickness: 1px;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 5px;
+  font-weight: 650;
+  color: var(--color-accent-hover);
+  text-decoration: none;
+}
+
+.text-link svg {
+  flex: none;
+}
+
+.text-link:is(:hover, :focus-visible) {
+  color: var(--color-accent-text);
+  text-decoration: underline;
+}
+
+input:where(:not([type="radio"], [type="checkbox"])):focus,
+textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--color-olive);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-olive) 22%, transparent);
+}
+
+@media (forced-colors: active) {
+  :is(input:not([type="radio"], [type="checkbox"]), textarea, select):focus {
+    outline: 2px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(a, button, input, textarea, select) {
+    transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s;
+  }
 }
 
 select {

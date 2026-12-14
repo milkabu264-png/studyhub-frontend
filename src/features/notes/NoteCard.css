@@ -1,5 +1,6 @@
 .note-card {
   display: flex;
+  overflow-wrap: anywhere;
   flex-direction: column;
   gap: 10px;
 
@@ -43,8 +44,8 @@
   display: grid;
   place-items: center;
 
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
 
   border: none;
   border-radius: 8px;
@@ -55,12 +56,13 @@
 }
 
 .note-card-button:hover {
-  background-color: rgba(0, 0, 0, 0.05);
+  background-color: var(--color-surface);
   color: var(--color-text);
 }
 
 .note-card-delete:hover {
-  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
 }
 
 /* «Изменить» и «Удалить» появляются при наведении на карточку */

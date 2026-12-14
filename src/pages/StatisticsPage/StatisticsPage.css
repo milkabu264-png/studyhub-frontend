@@ -199,16 +199,6 @@
   margin: 0;
 }
 
-.statistics-empty a {
-  font-weight: 700;
-  color: var(--color-accent);
-  text-decoration: none;
-}
-
-.statistics-empty a:hover {
-  text-decoration: underline;
-}
-
 /* «с … по …» для произвольного диапазона */
 .statistics-range {
   display: flex;

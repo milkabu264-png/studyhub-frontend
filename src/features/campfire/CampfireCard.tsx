@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Flame, Timer } from "lucide-react";
 
 import CampfireScene from "./CampfireScene";
 import FocusPanel from "../focus/FocusPanel";
@@ -104,11 +105,11 @@ export default function CampfireCard({
 
         {mode === "focus" ? (
           <button type="button" className="campfire-mode-button" onClick={() => setMode("fire")}>
-            ← К костру
+            <Flame size={16} /> К костру
           </button>
         ) : (
           <button type="button" className="campfire-mode-button" onClick={() => setMode("focus")}>
-            Фокус →
+            <Timer size={16} /> Фокус
           </button>
         )}
       </div>

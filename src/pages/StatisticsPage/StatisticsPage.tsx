@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 
 import ActivityChart from "../../features/statistics/ActivityChart";
 import BarList from "../../features/statistics/BarList";
@@ -135,7 +136,7 @@ function StatisticsPage() {
             <div className="statistics-empty">
               <p>Пока нет данных. Выполните первую задачу.</p>
 
-              <Link to="/">Перейти к задачам</Link>
+              <Link className="text-link" to="/">Перейти к задачам <ArrowRight size={16} /></Link>
             </div>
           )}
 

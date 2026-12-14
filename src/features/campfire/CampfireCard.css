@@ -33,19 +33,23 @@
 }
 
 .campfire-mode-button {
-  padding: 0;
-
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
   border: none;
-  background: none;
+  background: var(--color-accent-soft);
 
   font-size: 13px;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   cursor: pointer;
 }
 
 .campfire-mode-button:hover {
-  text-decoration: underline;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
 }
 
 /* сцена-кнопка: по нажатию открывается фокус */

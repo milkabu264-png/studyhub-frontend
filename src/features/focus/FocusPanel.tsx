@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import useFocus from "./useFocus";
 import type { FocusSaveStatus } from "./FocusContext";
 import useConfirm from "../../components/ConfirmDialog/useConfirm";
@@ -84,8 +85,8 @@ export default function FocusPanel({ spaceId, initialMinutes = 25 }: { spaceId?:
       return (
         <div className="focus-panel">
           <strong>{focus.spaceId ? "Фокус в другой комнате" : "Личный фокус"} · {formatClock(focus.remainingMs)}</strong>
-          <Link to={focus.spaceId ? `/coworking/rooms/${focus.spaceId}` : "/"} state={{ openFocus: true }}>
-            Открыть активный таймер
+          <Link className="text-link focus-link" to={focus.spaceId ? `/coworking/rooms/${focus.spaceId}` : "/"} state={{ openFocus: true }}>
+            Открыть активный таймер <ArrowRight size={16} />
           </Link>
         </div>
       );
@@ -94,7 +95,11 @@ export default function FocusPanel({ spaceId, initialMinutes = 25 }: { spaceId?:
 
     return (
       <div className="focus-panel">
-        {!spaceId && focus.spaceId && <Link to={`/coworking/rooms/${focus.spaceId}`}>Фокус в комнате →</Link>}
+        {!spaceId && focus.spaceId && (
+          <Link className="text-link focus-link" to={`/coworking/rooms/${focus.spaceId}`}>
+            Фокус в комнате <ArrowRight size={16} />
+          </Link>
+        )}
         <p className={focus.phase === "paused" ? "focus-clock focus-clock-paused" : "focus-clock"} aria-live="off">
           {formatClock(focus.remainingMs)}
         </p>

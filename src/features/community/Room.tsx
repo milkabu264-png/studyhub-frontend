@@ -1,7 +1,7 @@
 import Modal from "../../components/Modal/Modal";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Link2, LogOut, Pencil, UserPlus, UserRoundMinus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Link2, LogOut, Pencil, UserPlus, UserRoundMinus } from "lucide-react";
 import useConfirm from "../../components/ConfirmDialog/useConfirm";
 import useToast from "../../components/Toast/useToast";
 import HomePage from "../../pages/HomePage/HomePage";
@@ -159,7 +159,7 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
           {invited.includes(friend.id) ? "Приглашён" : "Пригласить"}
         </button>
       </div>)}
-      {!choices.length && <Link className="co-text" to={friendsPath}>Найти друзей →</Link>}
+      {!choices.length && <Link className="co-text" to={friendsPath}>Найти друзей <ArrowRight size={16} /></Link>}
       {inviteAction.error && <p className="co-notice" role="alert">{inviteAction.error}</p>}
     </Modal>}
   </div>;
@@ -181,7 +181,7 @@ export default function Room({ community }: { community: Community }) {
   const { data, received, error, reload } = useResource<RoomDetails>("/spaces/" + id, "space/" + id);
   if (!data) return <div className="co-directory">
     {error ? <Retry error={error} reload={reload} /> : <p>Открываем пространство…</p>}
-    {error && <Link to={communityPath} className="co-text">Все пространства</Link>}
+    {error && <Link to={communityPath} className="co-text"><ArrowLeft size={16} />Все пространства</Link>}
   </div>;
   if (!data.room.joined) return <div className="co-directory">
     <h1>Вступление в пространство</h1>

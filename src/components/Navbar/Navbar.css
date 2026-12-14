@@ -47,6 +47,10 @@
   color: var(--color-accent);
 }
 
+.navbar :focus-visible {
+  outline-color: white;
+}
+
 .navbar-links {
   position: absolute;
 
@@ -71,7 +75,7 @@
 
   border-radius: 9px;
 
-  color: rgba(255, 251, 243, 0.88);
+  color: #fffbf3;
   text-decoration: none;
   font-size: 13px;
   font-weight: 600;
@@ -127,7 +131,11 @@
 }
 
 .navbar-focus {
-  padding: 5px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
 
   border-radius: 999px;
   background-color: rgba(255, 255, 255, 0.16);
@@ -161,6 +169,12 @@
 
 .navbar-user:hover {
   background-color: rgba(255, 255, 255, 0.12);
+}
+
+.navbar-user-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .navbar-user-avatar {
@@ -238,7 +252,7 @@
     margin: auto 0 0;
   }
 
-  .navbar-user { max-width: 100%; overflow-wrap: anywhere; }
+  .navbar-user, .navbar-focus { width: 100%; }
   .navbar-user-avatar { flex-shrink: 0; }
 }
 

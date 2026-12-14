@@ -15,6 +15,20 @@
   font-weight: 700;
 }
 
+.focus-panel .focus-link {
+  padding: 8px 13px;
+  border-radius: 12px;
+  font-size: 13px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.focus-panel .focus-link:hover {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  text-decoration: none;
+}
+
 .focus-inputs {
   display: flex;
   justify-content: center;

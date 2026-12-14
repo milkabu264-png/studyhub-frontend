@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 
 import CreateTaskModal from "../../features/tasks/CreateTaskModal";
 import TaskList from "../../features/tasks/TaskList";
@@ -199,7 +200,7 @@ export default function HomePage({ compact = false }: { compact?: boolean }) {
             onChange={event => void completeTask(task, event.currentTarget)} />
           <span>{task.title}{task.status === "failed" && " · не выполнена"}</span>
         </label>)}
-        <Link className="co-text" to="/" state={{ openFocus: true }}>Личный фокус →</Link>
+        <Link className="co-text" to="/" state={{ openFocus: true }}>Личный фокус <ArrowRight size={16} /></Link>
       </section>
       {taskForm}
     </aside>

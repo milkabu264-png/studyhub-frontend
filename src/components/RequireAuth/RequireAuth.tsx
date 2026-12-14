@@ -6,7 +6,7 @@ function SessionUnavailable({ retry }: { retry: () => void }) {
   return (
     <div className="auth-loading" role="alert">
       <p>Не удалось проверить сессию. Проверьте подключение.</p>
-      <button type="button" onClick={retry}>Повторить</button>
+      <button className="auth-submit" type="button" onClick={retry}>Повторить</button>
     </div>
   );
 }

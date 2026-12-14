@@ -16,6 +16,7 @@
 
 .task-card:hover {
   background-color: light-dark(#fcf7ec, var(--color-surface-muted));
+  border-radius: 10px;
 }
 
 /* активную задачу можно взять мышкой и перетащить в костёр */
@@ -124,7 +125,7 @@
 }
 
 .task-card-reward {
-  color: light-dark(#a08f74, #dfbc89);
+  color: light-dark(#79643f, #dfbc89);
 }
 
 .task-deadline {
