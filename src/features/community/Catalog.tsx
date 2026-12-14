@@ -5,6 +5,7 @@ import { get, roomPath, useResource, type RoomInfo } from "./community";
 import { capacityOf, categories, categoryOf, formats, type Category } from "./spaceOptions";
 import { OccupancyBar, Retry } from "./Shared";
 import RoomPreview from "./RoomPreview";
+import { RoomChatButton } from "./RoomChatPanel";
 import "./Catalog.css";
 
 const icons = { it: CodeXml, math: Atom, humanities: BookOpen, chemistry: FlaskConical, other: Layers };
@@ -53,26 +54,24 @@ export function CatalogCard({ room, badge, children }: CatalogCardProps) {
     room.focusMinutes && `${room.focusMinutes}\u00a0мин`,
   ].filter(Boolean).join("\u00a0· ");
 
-  const summary = <>
+  const card = <article className="catalog-card">
     <Icon size={22} aria-hidden />
     <div>
-      <div className="catalog-title"><h3>{room.name}</h3>{badge}</div>
+      <div className="catalog-title">
+        <h3>{children ? room.name : <Link className="catalog-open" to={roomPath(room.id)}>{room.name}</Link>}</h3>
+        {badge}
+      </div>
       <p>{description}</p>
     </div>
-    <strong className="catalog-occupancy">{room.memberCount}/{capacityOf(room)}</strong>
+    <div className="catalog-side">
+      <strong className="catalog-occupancy">{room.memberCount}/{capacityOf(room)}</strong>
+      <RoomChatButton room={room} />
+    </div>
     <OccupancyBar room={room} />
-  </>;
-
-  if (children) return <article className="catalog-card">
-    {summary}
-    <div className="catalog-details">{children}</div>
+    {children && <div className="catalog-details">{children}</div>}
   </article>;
 
-  return <RoomPreview room={room}>
-    <Link className="catalog-card" to={roomPath(room.id)}>
-      {summary}
-    </Link>
-  </RoomPreview>;
+  return children && !room.invitedBy ? card : <RoomPreview room={room}>{card}</RoomPreview>;
 }
 
 export default function Catalog() {

@@ -4,6 +4,7 @@ import { Retry, Tabs } from "./Shared";
 import Spaces from "./Spaces";
 import Friends from "./Friends";
 import Room from "./Room";
+import { RoomDirectory } from "./RoomChatPanel";
 import "./Coworking.css";
 
 export default function Coworking() {
@@ -15,8 +16,8 @@ export default function Coworking() {
     {!data && !error && <p>Загружаем пространства…</p>}
     {data && <Tabs community={data} />}
     {data && <Routes>
-      <Route index element={<Spaces />} />
-      <Route path="mine" element={<Spaces rooms={data.rooms} />} />
+      <Route index element={<RoomDirectory key="catalog" userId={data.me.id}><Spaces /></RoomDirectory>} />
+      <Route path="mine" element={<RoomDirectory key="mine" userId={data.me.id}><Spaces rooms={data.rooms} /></RoomDirectory>} />
       <Route path="rooms/:id" element={<Room community={data} />} />
       <Route path="friends/:peer?" element={<Friends community={data} />} />
       <Route path="*" element={<Navigate to={communityPath} replace />} />

@@ -1,0 +1,62 @@
+.room-directory {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.room-directory.with-chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 420px);
+  align-items: start;
+  gap: 18px;
+  max-width: 1518px;
+}
+.room-directory .co-catalog { width: 100%; }
+.co:has(.room-directory.with-chat) .co-tabs { max-width: 1518px; }
+.room-chat-toggle {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-muted);
+  color: var(--color-primary);
+}
+.room-chat-toggle:hover { background: var(--color-sage); border-color: var(--color-primary); }
+.room-chat-toggle[aria-expanded="true"] { color: var(--color-on-accent); background: var(--color-primary); }
+.room-chat-panel[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: sticky;
+  inset: auto;
+  top: 16px;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: calc(100dvh - 118px);
+  min-height: min(390px, 90dvh);
+  padding: 16px;
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 22px;
+}
+.room-chat-panel .co-chat { flex: 1; }
+.room-chat-panel .co-chat h2 { font-size: 19px; }
+.room-chat-panel .co-feed { border-top: var(--line); }
+.room-chat-panel .co-icon { background: var(--color-surface-muted); border-radius: 50%; }
+.room-chat-label { display: flex; align-items: center; gap: 7px; color: var(--color-primary); font-size: 13px; font-weight: 650; }
+.room-chat-panel:modal {
+  position: fixed;
+  inset: 10px 10px 10px auto;
+  width: min(410px, 100vw - 20px);
+  height: calc(100dvh - 20px);
+  max-height: none;
+  box-shadow: var(--shadow-overlay);
+}
+.room-chat-panel::backdrop { background: rgb(0 0 0 / 45%); backdrop-filter: blur(3px); }
+html:has(.room-chat-panel:modal) { overflow: hidden; }
+@media (max-width: 780px), (min-width: 901px) and (max-width: 1010px) {
+  .room-directory.with-chat { display: block; }
+}

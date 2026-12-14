@@ -68,6 +68,7 @@
 }
 .co-catalog .catalog-results h2 { font-size: 17px; margin: 0 0 4px; }
 .catalog-card {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -76,8 +77,9 @@
   border: 1px solid light-dark(#d5ccb9, #636c66);
   border-radius: 15px;
 }
-a.catalog-card:hover,
-a.catalog-card:focus-visible {
+.catalog-side { display: flex; align-items: center; gap: 14px; }
+.catalog-open::after { content: ""; position: absolute; inset: 0; border-radius: 15px; }
+.catalog-card:has(.catalog-open:hover, .catalog-open:focus-visible, .room-chat-toggle[aria-expanded="true"]) {
   border-color: var(--color-primary);
   background: var(--color-surface-muted);
 }
@@ -115,12 +117,12 @@ a.catalog-card:focus-visible {
   .catalog-categories { gap: 3px; }
   .catalog-categories button { padding: 8px 9px; font-size: 13px; }
   .catalog-card { gap: 10px 8px; padding: 13px 12px; }
-  .catalog-card h3, .catalog-occupancy { font-size: 15px; }
+  .co .catalog-title h3, .catalog-occupancy { font-size: 15px; }
+  .catalog-side { flex-direction: column-reverse; gap: 5px; }
   .catalog-card p { font-size: 12px; }
   .catalog-card > svg { width: 18px; }
 }
 
 @media (max-width: 375px) {
   .catalog-card { gap: 10px 6px; padding-inline: 10px; }
-  .catalog-title h3 { font-size: 15px; }
 }

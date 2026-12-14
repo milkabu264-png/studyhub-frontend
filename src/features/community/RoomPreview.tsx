@@ -48,7 +48,7 @@ export default function RoomPreview({ room, children }: { room: RoomInfo; childr
 
   function show() {
     const node = container.current;
-    if (!node) return;
+    if (!node || node.querySelector("button:hover")) return;
     const rect = node.getBoundingClientRect();
     const below = window.innerHeight - rect.bottom;
     const above = below < 340 && rect.top > below;
@@ -91,9 +91,13 @@ export default function RoomPreview({ room, children }: { room: RoomInfo; childr
   return <div ref={container} className="preview-anchor"
     onPointerEnter={event => { if (event.pointerType === "mouse") schedule(); }}
     onPointerLeave={event => { if (event.pointerType === "mouse") hide(); }}
+    onPointerOver={event => {
+      if ((event.target as Element).closest("button")) hide();
+      else if (event.pointerType === "mouse" && event.relatedTarget instanceof Element && event.relatedTarget.closest("button")) schedule();
+    }}
     onPointerDown={event => {
       held.current = false;
-      if (event.pointerType === "touch" && (event.target as Element).closest("a")) schedule(true);
+      if (event.pointerType === "touch" && !(event.target as Element).closest("button")) schedule(true);
     }}
     onPointerUp={() => window.clearTimeout(timer.current)}
     onPointerCancel={hide}
