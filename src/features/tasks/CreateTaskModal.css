@@ -18,7 +18,7 @@
 /* дата и сложность — в одну строку */
 .task-modal-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 152px minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -27,6 +27,7 @@
 .task-modal select {
   width: 100%;
   min-width: 0;
+  min-height: 44px;
   font-weight: 400;
 
   padding: 10px 12px;
@@ -72,7 +73,7 @@
   font-weight: 400;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 510px) {
   .task-modal-row {
     grid-template-columns: minmax(0, 1fr);
   }

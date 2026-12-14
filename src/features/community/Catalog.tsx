@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Atom, BookOpen, ChevronDown, CodeXml, FlaskConical, Layers, Search } from "lucide-react";
+import { Atom, BookOpen, CodeXml, FlaskConical, Layers, Search } from "lucide-react";
 import { get, roomPath, useResource, type RoomInfo } from "./community";
 import { capacityOf, categories, categoryOf, formats, type Category } from "./spaceOptions";
 import { OccupancyBar, Retry } from "./Shared";
@@ -85,14 +85,11 @@ export default function Catalog() {
           <button key={id} type="button" aria-pressed={category === id}
             onClick={() => { setCategory(id as typeof category); setLimit(pageSize); }}>{label}</button>)}
       </div>
-      <div className="catalog-sort">
-        <select className="co-field" aria-label="Сортировка" value={sort} onChange={event => setSort(event.target.value)}>
-          <option value="popular">Популярные</option>
-          <option value="free">Больше свободных мест</option>
-          <option value="name">По названию</option>
-        </select>
-        <ChevronDown size={18} aria-hidden />
-      </div>
+      <select className="co-field catalog-sort" aria-label="Сортировка" value={sort} onChange={event => setSort(event.target.value)}>
+        <option value="popular">Популярные</option>
+        <option value="free">Больше свободных мест</option>
+        <option value="name">По названию</option>
+      </select>
     </div>
     {error && <Retry error={error} reload={reload} />}
     {!data && !error && <p role="status">Ищем пространства…</p>}

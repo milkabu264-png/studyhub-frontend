@@ -24,8 +24,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.catalog-query,
-.catalog-sort {
+.catalog-query {
   position: relative;
   display: flex;
   align-items: center;
@@ -42,22 +41,18 @@
   padding: 12px 18px 12px 46px;
 }
 
-.catalog-query svg,
-.catalog-sort svg {
+.catalog-query svg {
   position: absolute;
   pointer-events: none;
+  left: 17px;
+  color: var(--ink-soft);
 }
 
-.catalog-query svg { left: 17px; color: var(--ink-soft); }
-.catalog-sort svg { right: 16px; }
-.catalog-sort select.co-field {
-  appearance: none;
-  padding: 9px 42px 9px 18px;
-  cursor: pointer;
+.catalog-filters .catalog-sort {
+  padding: 9px 18px;
   font-size: 15px;
   font-weight: 600;
 }
-.catalog-sort option { background: var(--color-surface); }
 
 .catalog-categories {
   display: flex;

@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { CircleCheck, CircleAlert, Info } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ToastContext } from "./ToastContext";
@@ -13,6 +14,7 @@ interface ToastItem {
 }
 
 const TOAST_MS = 3500;
+const icons = { success: CircleCheck, error: CircleAlert, info: Info };
 
 export default function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -34,11 +36,15 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
 
       {/* role="status" — экранный диктор прочитает сообщение */}
       <div className="toast-stack" role="status" aria-live="polite">
-        {toasts.map((toast) => (
-          <div key={toast.id} className={`toast toast-${toast.kind}`}>
-            {toast.message}
-          </div>
-        ))}
+        {toasts.map((toast) => {
+          const Icon = icons[toast.kind];
+          return (
+            <div key={toast.id} className={`toast toast-${toast.kind}`}>
+              <Icon size={20} aria-hidden />
+              {toast.message}
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

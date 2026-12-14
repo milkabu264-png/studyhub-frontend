@@ -84,7 +84,8 @@
   .co-space-options { grid-template-columns: minmax(0, 1fr); }
 }
 .co-form label { display: block; font-weight: 600; }
-.co-form .co-field { display: block; font-weight: 400; margin-top: 6px; }
+.co-form .co-field { font-weight: 400; margin-top: 6px; }
+.co-form textarea { display: block; }
 .co-form fieldset { min-width: 0; border: var(--line); padding: 6px; margin: 0; border-radius: 14px; }
 .co-form legend { font-weight: 600; padding-inline: 5px; }
 .co-form fieldset label { display: flex; align-items: center; gap: 10px; font-weight: 500; padding: 9px; border-radius: 9px; cursor: pointer; }

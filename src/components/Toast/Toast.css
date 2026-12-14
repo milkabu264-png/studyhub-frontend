@@ -17,31 +17,27 @@
 }
 
 .toast {
-  padding: 11px 18px;
-
-  border-radius: 12px;
-  background-color: var(--color-text);
-  box-shadow: 0 10px 30px rgba(30, 26, 20, 0.25);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 12px 18px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
 
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-surface);
 
   animation: toast-in 0.2s ease-out;
 }
 
-/* цветная полоска слева — вид сообщения */
-.toast-success {
-  box-shadow: inset 4px 0 0 #8fbf6a, 0 10px 30px rgba(30, 26, 20, 0.25);
-}
-
-.toast-error {
-  box-shadow: inset 4px 0 0 #e2877b, 0 10px 30px rgba(30, 26, 20, 0.25);
-}
-
-.toast-info {
-  box-shadow: inset 4px 0 0 #e8b367, 0 10px 30px rgba(30, 26, 20, 0.25);
-}
+.toast svg { flex: none; }
+.toast-success svg { color: var(--color-olive-dark); }
+.toast-error svg { color: var(--color-danger); }
+.toast-info svg { color: var(--color-accent); }
 
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(10px); }

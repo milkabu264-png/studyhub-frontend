@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CircleX, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
 import type { Task } from "../../types/task";
@@ -185,7 +186,7 @@ export default function TaskCard({
             aria-expanded={isMenuOpen}
             onClick={() => setIsMenuOpen(!isMenuOpen)}
           >
-            ⋯
+            <Ellipsis size={18} />
           </button>
 
           {isMenuOpen && (
@@ -199,7 +200,7 @@ export default function TaskCard({
                   onEdit(task);
                 }}
               >
-                Изменить
+                <Pencil size={16} />Изменить
               </button>
 
               <button
@@ -210,7 +211,7 @@ export default function TaskCard({
                   onFail(task);
                 }}
               >
-                Не выполнил
+                <CircleX size={16} />Не выполнил
               </button>
 
               <button
@@ -222,7 +223,7 @@ export default function TaskCard({
                   onDelete(task);
                 }}
               >
-                Удалить
+                <Trash2 size={16} />Удалить
               </button>
             </div>
           )}
