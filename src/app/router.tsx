@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import AppLayout from "../components/AppLayout/AppLayout.tsx";
 import { GuestOnly, RequireAuth } from "../components/RequireAuth/RequireAuth.tsx";
 
+import Coworking from "../features/community/Coworking";
 import HomePage from "../pages/HomePage/HomePage";
 import LoginPage from "../pages/LoginPage/LoginPage";
 import RegisterPage from "../pages/RegisterPage/RegisterPage";
@@ -25,6 +26,7 @@ export default function AppRouter() {
           <Route path="/" element={<HomePage />} />
           <Route path="/notebook" element={<NotebookPage />} />
           <Route path="/statistics" element={<StatisticsPage />} />
+          <Route path="/coworking/*" element={<Coworking />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>
