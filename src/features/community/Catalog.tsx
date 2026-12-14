@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Atom, BookOpen, CodeXml, FlaskConical, Layers, Search } from "lucide-react";
 import { get, roomPath, useResource, type RoomInfo } from "./community";
@@ -37,7 +37,13 @@ function freeSeats(room: RoomInfo) {
   return capacityOf(room) - room.memberCount;
 }
 
-function CatalogCard({ room }: { room: RoomInfo }) {
+interface CatalogCardProps {
+  room: RoomInfo;
+  badge?: ReactNode;
+  children?: ReactNode;
+}
+
+export function CatalogCard({ room, badge, children }: CatalogCardProps) {
   const category = categoryOf(room);
   const Icon = icons[category];
   const description = [
@@ -46,14 +52,23 @@ function CatalogCard({ room }: { room: RoomInfo }) {
     room.focusMinutes && `${room.focusMinutes}\u00a0мин`,
   ].filter(Boolean).join("\u00a0· ");
 
-  return <Link className="catalog-card" to={roomPath(room.id)} title={room.goal}>
+  const summary = <>
     <Icon size={22} aria-hidden />
     <div>
-      <h3>{room.name}</h3>
+      <div className="catalog-title"><h3>{room.name}</h3>{badge}</div>
       <p>{description}</p>
     </div>
     <strong className="catalog-occupancy">{room.memberCount}/{capacityOf(room)}</strong>
     <OccupancyBar room={room} />
+  </>;
+
+  if (children) return <article className="catalog-card">
+    {summary}
+    <div className="catalog-details">{children}</div>
+  </article>;
+
+  return <Link className="catalog-card" to={roomPath(room.id)} title={room.goal}>
+    {summary}
   </Link>;
 }
 

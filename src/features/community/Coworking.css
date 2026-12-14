@@ -40,7 +40,6 @@
 .co .co-btn.primary:hover:enabled { background: var(--color-accent-hover); }
 .co .co-text { padding: 5px 0; color: var(--rust); }
 .co .co-text:where(:not(:disabled)):is(:hover, :focus-visible), .co h3 a:hover { color: var(--color-accent-text); text-decoration: underline; text-underline-offset: .2em; }
-.co-room-card h3 a { color: var(--color-olive-dark); }
 .co-empty a.co-text { display: inline; text-decoration: underline; }
 .co-icon { padding: 8px; color: var(--ink-soft); }
 .co .co-btn:hover:not(:disabled, .primary), .co-icon:hover:not(:disabled), .co-contact:hover { background: var(--color-surface-muted); }
@@ -118,16 +117,10 @@
 .co-search { margin: 10px 0 16px; }
 .co-search:last-child { margin-bottom: 0; }
 .co-search .co-btn { min-height: 42px; flex-shrink: 0; white-space: nowrap; }
-.co-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 15px; margin-bottom: 10px; }
-.co-room-card { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-.co-room-card .co-between { width: 100%; }
-.co-room-card .co-muted { display: flex; gap: 5px; align-items: center; }
-.co-room-card p, .co-empty p { color: var(--ink-soft); margin: 0; }
-.co-room-card .co-actions { margin-top: auto; }
 .co-empty { display: flex; padding: 28px; gap: 20px; border-radius: 16px; align-items: center; background: var(--color-sage); }
 .co-empty svg { flex-shrink: 0; color: var(--color-olive-dark); }
 .co-empty strong { font-size: 17px; }
-.co-empty p { margin-top: 4px; color: light-dark(#51594a, var(--color-text)); }
+.co-empty p { margin: 4px 0 0; color: light-dark(#51594a, var(--color-text)); }
 
 .co-avatar {
   display: grid;

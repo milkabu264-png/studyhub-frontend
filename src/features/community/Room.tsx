@@ -10,7 +10,7 @@ import { formatClock } from "../focus/focusUtils";
 import { change, communityPath, friendsPath, refresh, roomPath, useAction, useResource,
   type Community, type Participant, type RoomDetails } from "./community";
 import { Avatar, OccupancyBar, Retry } from "./Shared";
-import { Access, RoomCard, SpaceForm } from "./Spaces";
+import { Access, JoinRoomCard, SpaceForm } from "./Spaces";
 import Chat from "./Chat";
 import { capacityOf, categories, categoryOf, formats, isFull } from "./spaceOptions";
 
@@ -183,9 +183,9 @@ export default function Room({ community }: { community: Community }) {
     {error ? <Retry error={error} reload={reload} /> : <p>Открываем пространство…</p>}
     {error && <Link to={communityPath} className="co-text"><ArrowLeft size={16} />Все пространства</Link>}
   </div>;
-  if (!data.room.joined) return <div className="co-directory">
+  if (!data.room.joined) return <div className="co-directory co-catalog">
     <h1>Вступление в пространство</h1>
-    <RoomCard room={data.room} />
+    <JoinRoomCard room={data.room} />
   </div>;
   return <>
     {error && <Retry error={error} reload={reload} />}

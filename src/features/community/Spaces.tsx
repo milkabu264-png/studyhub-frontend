@@ -1,10 +1,9 @@
 import Modal from "../../components/Modal/Modal";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Globe2, LockKeyhole, Plus, UsersRound } from "lucide-react";
+import { Globe2, LockKeyhole, Plus, UsersRound } from "lucide-react";
 import { change, communityPath, refresh, roomPath, useAction, type RoomInfo } from "./community";
-import { OccupancyBar } from "./Shared";
-import Catalog from "./Catalog";
+import Catalog, { CatalogCard } from "./Catalog";
 import { capacityOf, categories, categoryOf, formats, isFull, MAX_CAPACITY, MIN_CAPACITY } from "./spaceOptions";
 import { FOCUS_MAX_SECONDS, FOCUS_MIN_SECONDS } from "../../types/focus";
 
@@ -75,7 +74,7 @@ export function Access({ room }: { room: RoomInfo }) {
     : <><Globe2 size={13} />Открытое</>}</span>;
 }
 
-export function RoomCard({ room }: { room: RoomInfo }) {
+export function JoinRoomCard({ room }: { room: RoomInfo }) {
   const navigate = useNavigate();
   const { run, busy } = useAction();
 
@@ -93,41 +92,31 @@ export function RoomCard({ room }: { room: RoomInfo }) {
     });
   }
 
-  return <article className="co-box co-room-card">
-    <div className="co-between">
-      <Access room={room} />
-      <span className="co-muted"><UsersRound size={15} /> {room.memberCount}/{capacityOf(room)}</span>
-    </div>
-    <h3><Link to={roomPath(room.id)}>{room.name}</Link></h3>
-    <small>{categories[categoryOf(room)]}</small>
-    <OccupancyBar room={room} />
+  return <CatalogCard room={room} badge={<Access room={room} />}>
     <p>{room.goal}</p>
     {room.invitedBy && <small>Приглашение от {room.invitedBy}</small>}
     <div className="co-actions">
-      {room.joined ? <Link className="co-text" to={roomPath(room.id)}>Открыть <ArrowRight size={16} /></Link>
-        : <button className="co-btn" disabled={busy || isFull(room)} onClick={() => respond(true)}>
-            {isFull(room) ? "Нет мест" : "Вступить"}
-          </button>}
+      <button className="co-btn primary" disabled={busy || isFull(room)} onClick={() => respond(true)}>
+        {isFull(room) ? "Нет мест" : "Вступить"}
+      </button>
       {room.invitedBy && <button className="co-text" disabled={busy}
         onClick={() => respond(false)}>Отклонить</button>}
     </div>
-  </article>;
-}
-
-function RoomCards({ rooms }: { rooms: RoomInfo[] }) {
-  return <div className="co-cards">
-    {rooms.map(room => <RoomCard key={room.id} room={room} />)}
-  </div>;
+  </CatalogCard>;
 }
 
 function MySpaces({ rooms }: { rooms: RoomInfo[] }) {
   const joined = rooms.filter(room => room.joined);
   const invites = rooms.filter(room => !room.joined);
   return <>
-    {invites.length > 0 && <section><h2>Приглашения</h2><RoomCards rooms={invites} /></section>}
-    <section>
-      {invites.length > 0 && joined.length > 0 && <h2>Вы участвуете</h2>}
-      {joined.length ? <RoomCards rooms={joined} /> : <div className="co-empty">
+    {invites.length > 0 && <section className="catalog-results">
+      <h2>Приглашения: {invites.length}</h2>
+      {invites.map(room => <JoinRoomCard key={room.id} room={room} />)}
+    </section>}
+    <section className="catalog-results">
+      <h2>Мои комнаты: {joined.length}</h2>
+      {joined.map(room => <CatalogCard key={room.id} room={room} badge={<Access room={room} />} />)}
+      {!joined.length && <div className="co-empty">
         <UsersRound size={34} strokeWidth={1.6} />
         <div><strong>Соберите свою учебную группу</strong>
           <p>Создайте пространство для друзей или <Link className="co-text" to={communityPath}>найдите открытое</Link>.</p>
@@ -139,7 +128,7 @@ function MySpaces({ rooms }: { rooms: RoomInfo[] }) {
 
 export default function Spaces({ rooms }: { rooms?: RoomInfo[] }) {
   const [creating, setCreating] = useState(false);
-  return <div className={rooms ? "co-directory" : "co-directory co-catalog"}>
+  return <div className="co-directory co-catalog">
     <div className="co-between">
       <h1>{rooms ? "Мои пространства" : "Коворкинг"}</h1>
       <button className="co-btn primary" aria-label="Создать пространство" onClick={() => setCreating(true)}><Plus size={18} />Создать</button>
