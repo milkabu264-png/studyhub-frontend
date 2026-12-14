@@ -16,7 +16,7 @@ export function validateName(name: string): string | null {
 
 export function validateEmail(email: string): string | null {
   if (!email.trim()) return "Введите e-mail";
-  if (!EMAIL_PATTERN.test(email.trim())) return "Укажите корректный e-mail";
+  if (email.trim().length > 254 || !EMAIL_PATTERN.test(email.trim())) return "Укажите корректный e-mail";
   return null;
 }
 
@@ -31,7 +31,7 @@ export function validatePassword(password: string): string | null {
   const hasLetter = /\p{L}/u.test(password);
   const hasDigit = /\d/.test(password);
 
-  if (password.length < PASSWORD_MIN_LENGTH || !hasLetter || !hasDigit) {
+  if (password.length < PASSWORD_MIN_LENGTH || password.length > 1024 || !hasLetter || !hasDigit) {
     return "Пароль должен содержать минимум 8 символов, буквы и цифры";
   }
 
@@ -40,7 +40,7 @@ export function validatePassword(password: string): string | null {
 
 //убираем пробелы, скобки и дефисы, 8XXXXXXXXXX превращаем в +7XXXXXXXXXX
 export function normalizePhone(phone: string): string {
-  const digits = phone.replace(/[^\d+]/g, "");
+  const digits = phone.replace(/[\s()-]/g, "");
 
   if (/^8\d{10}$/.test(digits)) {
     return `+7${digits.slice(1)}`;

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useDestination } from "../../components/RequireAuth/useDestination";
 import { Link, useNavigate } from "react-router-dom";
 
 import useAuth from "../../features/auth/useAuth";
@@ -12,7 +13,6 @@ import {
 } from "../../features/auth/authValidation";
 import { getErrorMessage } from "../../services/api";
 import AuthLogo from "../LoginPage/AuthLogo";
-import { NAME_MAX_LENGTH } from "../../types/auth";
 
 import "../LoginPage/AuthPage.css";
 
@@ -23,6 +23,7 @@ type Field = "name" | "email" | "phone" | "password" | "repeatPassword";
 function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const destination = useDestination();
 
   const [values, setValues] = useState<Record<Field, string>>({
     name: "",
@@ -72,10 +73,11 @@ function RegisterPage() {
         email: values.email.trim(),
         phone: normalizePhone(values.phone),
         password: values.password,
+        passwordRepeat: values.repeatPassword,
       });
 
       //после регистрации сразу входим и попадаем на главную
-      navigate("/", { replace: true });
+      navigate(destination, { replace: true });
     } catch (e) {
       setError(getErrorMessage(e, "Не удалось создать аккаунт. Попробуйте позже"));
     } finally {
@@ -100,7 +102,6 @@ function RegisterPage() {
           type={type}
           autoComplete={autoComplete}
           placeholder={placeholder}
-          maxLength={field === "name" ? NAME_MAX_LENGTH : undefined}
           value={values[field]}
           className={errors[field] ? "auth-input-error" : ""}
           onChange={(event) => setField(field, event.target.value)}
@@ -121,7 +122,6 @@ function RegisterPage() {
         <AuthLogo />
 
         <h1>Регистрация</h1>
-        <p className="auth-subtitle">Новый костёр начинается с первой задачи.</p>
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           {renderField("name", "Имя", "text", "name", "Введите имя")}
@@ -138,7 +138,7 @@ function RegisterPage() {
         </form>
 
         <p className="auth-footer">
-          Уже есть аккаунт? <Link to="/login">Войдите</Link>
+          Уже есть аккаунт? <Link to="/login" state={{ from: destination }}>Войдите</Link>
         </p>
       </div>
     </div>

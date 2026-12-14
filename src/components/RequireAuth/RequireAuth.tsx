@@ -1,34 +1,28 @@
+import { useDestination } from "./useDestination";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-
 import useAuth from "../../features/auth/useAuth";
 
-//защита страниц: без входа — на страницу входа (п. 2.5)
-export function RequireAuth() {
-  const { status } = useAuth();
-  const location = useLocation();
-
-  if (status === "loading") {
-    return <div className="auth-loading">Загружаем…</div>;
-  }
-
-  if (status === "guest") {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  }
-
-  return <Outlet />;
+function SessionUnavailable({ retry }: { retry: () => void }) {
+  return (
+    <div className="auth-loading" role="alert">
+      <p>Не удалось проверить сессию. Проверьте подключение.</p>
+      <button type="button" onClick={retry}>Повторить</button>
+    </div>
+  );
 }
 
-//страницы входа и регистрации: если уже вошли — на главную
+export function RequireAuth() {
+  const { pathname } = useLocation();
+  const { status, retrySession } = useAuth();
+  if (status === "loading") return <div className="auth-loading">Загружаем…</div>;
+  if (status === "unavailable") return <SessionUnavailable retry={retrySession} />;
+  return status === "guest" ? <Navigate to="/login" state={{ from: pathname }} replace /> : <Outlet />;
+}
+
 export function GuestOnly() {
-  const { status } = useAuth();
-
-  if (status === "loading") {
-    return <div className="auth-loading">Загружаем…</div>;
-  }
-
-  if (status === "authenticated") {
-    return <Navigate to="/" replace />;
-  }
-
-  return <Outlet />;
+  const destination = useDestination();
+  const { status, retrySession } = useAuth();
+  if (status === "loading") return <div className="auth-loading">Загружаем…</div>;
+  if (status === "unavailable") return <SessionUnavailable retry={retrySession} />;
+  return status === "authenticated" ? <Navigate to={destination} replace /> : <Outlet />;
 }

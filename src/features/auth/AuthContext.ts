@@ -9,13 +9,14 @@ import type {
 } from "../../types/auth";
 
 //loading — проверяем сохранённый токен; guest — не вошёл; authenticated — вошёл
-export type AuthStatus = | "loading" | "guest" | "authenticated";
+export type AuthStatus = "loading" | "guest" | "authenticated" | "unavailable";
 
 //что контроллер аккаунта отдаёт компонентам.
 //Методы бросают ApiRequestError — форма сама показывает текст ошибки рядом с полями.
 export interface AuthController {
   user: User | null;
   status: AuthStatus;
+  retrySession: () => void;
 
   login: (data: LoginRequest) => Promise<void>;
   register: (data: RegisterRequest) => Promise<void>;

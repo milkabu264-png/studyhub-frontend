@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useDestination } from "../../components/RequireAuth/useDestination";
+import { Link, useNavigate } from "react-router-dom";
 
 import useAuth from "../../features/auth/useAuth";
 import {
@@ -7,8 +8,7 @@ import {
   validateEmail,
   validatePhone,
 } from "../../features/auth/authValidation";
-import { USE_MOCKS, getErrorMessage } from "../../services/api";
-import { DEMO_USER } from "../../mocks/mockServer";
+import { getErrorMessage } from "../../services/api";
 import AuthLogo from "./AuthLogo";
 
 import type { LoginMethod } from "../../types/auth";
@@ -20,18 +20,14 @@ import "./AuthPage.css";
 function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
+  const destination = useDestination();
 
   const [method, setMethod] = useState<LoginMethod>("email");
   const [loginValue, setLoginValue] = useState("");
   const [password, setPassword] = useState("");
 
-  const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
-
-  //куда вернуть после входа — на страницу, с которой перебросило на вход
-  const from = (location.state as { from?: string } | null)?.from ?? "/";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,9 +39,8 @@ function LoginPage() {
     }
 
     const loginError = method === "email" ? validateEmail(loginValue) : validatePhone(loginValue);
-    setFieldError(loginError);
-
     if (loginError) {
+      setError("Неправильные данные для входа");
       return;
     }
 
@@ -58,7 +53,7 @@ function LoginPage() {
         password,
       });
 
-      navigate(from, { replace: true });
+      navigate(destination, { replace: true });
     } catch (e) {
       setError(getErrorMessage(e, "Не удалось войти. Попробуйте позже"));
     } finally {
@@ -69,7 +64,7 @@ function LoginPage() {
   function switchMethod(next: LoginMethod) {
     setMethod(next);
     setLoginValue("");
-    setFieldError(null);
+    setError(null);
   }
 
   return (
@@ -78,7 +73,6 @@ function LoginPage() {
         <AuthLogo />
 
         <h1>Вход</h1>
-        <p className="auth-subtitle">Ваш костёр ждёт.</p>
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="auth-switch" role="radiogroup" aria-label="Способ входа">
@@ -114,14 +108,12 @@ function LoginPage() {
               autoComplete={method === "email" ? "email" : "tel"}
               placeholder={method === "email" ? "anya@example.com" : "+79991234567"}
               value={loginValue}
-              className={fieldError ? "auth-input-error" : ""}
               onChange={(event) => {
                 setLoginValue(event.target.value);
-                setFieldError(null);
+                setError(null);
               }}
             />
 
-            {fieldError && <span className="auth-field-error">{fieldError}</span>}
           </label>
 
           <label className="auth-field">
@@ -144,25 +136,8 @@ function LoginPage() {
           </button>
         </form>
 
-        {USE_MOCKS && (
-          <p className="auth-demo">
-            Демо-аккаунт: {DEMO_USER.email} / {DEMO_USER.password}.{" "}
-            <button
-              type="button"
-              onClick={() => {
-                setMethod("email");
-                setLoginValue(DEMO_USER.email);
-                setPassword(DEMO_USER.password);
-                setFieldError(null);
-              }}
-            >
-              Подставить
-            </button>
-          </p>
-        )}
-
         <p className="auth-footer">
-          Нет аккаунта? <Link to="/register">Зарегистрируйтесь</Link>
+          Нет аккаунта? <Link to="/register" state={{ from: destination }}>Зарегистрируйтесь</Link>
         </p>
       </div>
     </div>

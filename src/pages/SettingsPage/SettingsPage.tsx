@@ -24,7 +24,6 @@ function SettingsPage() {
     <div className="settings-page">
       <div className="settings-header">
         <h1>Настройки</h1>
-        <p>Данные аккаунта, пароль и выход.</p>
       </div>
 
       <div className="settings-content">

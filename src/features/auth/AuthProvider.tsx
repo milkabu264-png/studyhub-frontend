@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import * as authApi from "../../services/authApi";
-import { SESSION_EXPIRED_EVENT, getToken, setToken } from "../../services/api";
+import { ApiRequestError, SESSION_EXPIRED_EVENT, getToken, setToken } from "../../services/api";
 import { AuthContext } from "./AuthContext";
 import { writeTimer } from "../focus/focusUtils";
 import type { AuthStatus } from "./AuthContext";
@@ -24,24 +24,37 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<AuthStatus>(getToken() ? "loading" : "guest");
 
-  //при открытии приложения проверяем сохранённый токен
-  useEffect(() => {
-    if (!getToken()) {
-      return;
-    }
-
-    authApi
-      .getCurrentUser()
+  const restoreSession = useCallback(() => {
+    const token = getToken();
+    if (!token) return;
+    return authApi.getCurrentUser()
       .then((current) => {
+        if (getToken() !== token) return;
         setUser(current);
         setStatus("authenticated");
       })
-      .catch(() => {
-        setToken(null);
-        setUser(null);
-        setStatus("guest");
+      .catch((e) => {
+        if (getToken() !== token) return;
+        if (e instanceof ApiRequestError && e.status === 401) {
+          setToken(null);
+          setUser(null);
+          setStatus("guest");
+        } else {
+          setStatus("unavailable");
+        }
       });
   }, []);
+
+  useEffect(() => {
+    void restoreSession();
+  }, [restoreSession]);
+
+  useEffect(() => {
+    if (status !== "unavailable") return;
+    const reconnect = () => void restoreSession();
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
+  }, [restoreSession, status]);
 
   //сервер ответил 401 на любом запросе — сессия закончилась, выходим
   useEffect(() => {
@@ -61,7 +74,6 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function signOut() {
-    //незавершённый таймер фокуса принадлежит этому пользователю — убираем его
     writeTimer(null);
     setToken(null);
     setUser(null);
@@ -108,6 +120,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         status,
+        retrySession: () => { setStatus("loading"); void restoreSession(); },
         login,
         register,
         logout,

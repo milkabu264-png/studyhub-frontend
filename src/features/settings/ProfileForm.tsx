@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 
 import type { UpdateAccountRequest, User } from "../../types/auth";
-import { NAME_MAX_LENGTH } from "../../types/auth";
 import {
   collectErrors,
   normalizePhone,
@@ -34,7 +33,7 @@ export default function ProfileForm({ user, onSave }: ProfileFormProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
 
-  const contactChanged = email.trim() !== user.email || normalizePhone(phone) !== user.phone;
+  const contactChanged = email.trim().toLowerCase() !== user.email || normalizePhone(phone) !== user.phone;
 
   //кнопка активна, только если что-то поменяли
   const isChanged = name.trim() !== user.name || contactChanged;
@@ -79,7 +78,7 @@ export default function ProfileForm({ user, onSave }: ProfileFormProps) {
 
     //показываем значения так, как их сохранил сервер (телефон — в формате +7XXXXXXXXXX)
     setName(name.trim());
-    setEmail(email.trim());
+    setEmail(email.trim().toLowerCase());
     setPhone(normalizePhone(phone));
     setCurrentPassword("");
     setIsSaved(true);
@@ -96,7 +95,6 @@ export default function ProfileForm({ user, onSave }: ProfileFormProps) {
           id="userName"
           type="text"
           autoComplete="name"
-          maxLength={NAME_MAX_LENGTH}
           value={name}
           className={errors.name ? "settings-input-error" : ""}
           onChange={(event) => {

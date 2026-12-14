@@ -1,3 +1,5 @@
+import { USE_LOCAL_DATA } from "../../services/apiMode";
+
 //логотип над формами входа и регистрации
 export default function AuthLogo() {
   return (
@@ -8,6 +10,7 @@ export default function AuthLogo() {
         </svg>
       </span>
       StudyHub
+      {USE_LOCAL_DATA && <small className="auth-local-label">Локальный режим</small>}
     </div>
   );
 }

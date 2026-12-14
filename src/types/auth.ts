@@ -12,6 +12,7 @@ export interface RegisterRequest {
   email: string;
   phone: string;
   password: string;
+  passwordRepeat: string;
 }
 
 export type LoginMethod = | "email" | "phone";
