@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 
 import ActivityChart from "../../features/statistics/ActivityChart";
+import DateField from "../../features/calendar/DateField";
 import BarList from "../../features/statistics/BarList";
 import StatCard from "../../features/statistics/StatCard";
 import useStatistics from "../../features/statistics/useStatistics";
@@ -67,23 +68,8 @@ function StatisticsPage() {
       {/* произвольный диапазон дат */}
       {period === "range" && (
         <div className="statistics-range">
-          <label>
-            с
-            <input
-              type="date"
-              value={range.from}
-              onChange={(event) => setRange({ ...range, from: event.target.value })}
-            />
-          </label>
-
-          <label>
-            по
-            <input
-              type="date"
-              value={range.to}
-              onChange={(event) => setRange({ ...range, to: event.target.value })}
-            />
-          </label>
+          <DateField label="С" value={range.from} onChange={from => setRange({ ...range, from })} />
+          <DateField label="По" value={range.to} onChange={to => setRange({ ...range, to })} />
 
           {rangeError && <span className="statistics-range-error">{rangeError}</span>}
         </div>

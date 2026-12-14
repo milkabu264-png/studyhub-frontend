@@ -24,6 +24,9 @@
 }
 
 .calendar-arrow {
+  display: grid;
+  place-items: center;
+  padding: 0;
   width: 30px;
   height: 30px;
 
@@ -36,8 +39,15 @@
   cursor: pointer;
 }
 
-.calendar-arrow:hover {
+.calendar-arrow:enabled:hover,
+.calendar-today:enabled:hover {
   background-color: var(--color-surface-muted);
+}
+
+.calendar :is(.calendar-arrow, .calendar-day):disabled {
+  color: var(--color-soft);
+  opacity: .6;
+  cursor: default;
 }
 
 .calendar-grid {
@@ -76,7 +86,7 @@
   cursor: pointer;
 }
 
-.calendar-day:hover {
+.calendar-day:enabled:hover {
   background-color: var(--color-surface-muted);
 }
 
@@ -90,7 +100,7 @@
 }
 
 .calendar-day-selected,
-.calendar-day-selected:hover {
+.calendar-day-selected:enabled:hover {
   background-color: var(--color-olive);
   color: var(--color-on-accent);
 }

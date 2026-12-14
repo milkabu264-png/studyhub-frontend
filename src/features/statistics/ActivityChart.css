@@ -78,19 +78,19 @@
 
 .activity-tooltip {
   position: absolute;
-  bottom: calc(100% + 6px);
-
-  transform: translateX(-50%);
-
-  padding: 6px 10px;
-
-  border-radius: 8px;
-  background-color: var(--color-text);
+  top: 8px;
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
 
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-surface);
-  white-space: nowrap;
+  color: var(--color-text);
+  text-align: center;
   pointer-events: none;
 }
 
@@ -105,7 +105,8 @@
 }
 
 .activity-axis span {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
 
   text-align: center;
   white-space: nowrap;
@@ -127,12 +128,24 @@
 }
 
 .activity-chart-nav button {
+  display: grid;
+  place-items: center;
   min-width: 32px;
   min-height: 32px;
   border: 1px solid var(--color-border-strong);
   border-radius: 8px;
   background: var(--color-surface);
   cursor: pointer;
+}
+
+.activity-chart-nav button:enabled:hover {
+  background: var(--color-surface-muted);
+}
+
+@media (max-width: 540px) {
+  .activity-axis:has(span:nth-child(9)) span:not(:nth-child(4n + 1)) { visibility: hidden; }
+  .activity-axis span { white-space: normal; font-size: 10px; }
+  .activity-chart-nav { font-size: 12px; gap: 6px; text-align: center; }
 }
 
 .activity-chart-nav button:disabled {

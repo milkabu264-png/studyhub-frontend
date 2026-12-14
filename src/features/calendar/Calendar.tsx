@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import type { DayMarks } from "../tasks/taskUtils";
 import { parseDate, toDateString, todayString } from "../tasks/taskUtils";
@@ -9,7 +10,8 @@ interface CalendarProps {
   selectedDate: string;
   onSelect: (date: string) => void;
   //точки под числами: есть ли задачи в этот день и какие
-  marks: Map<string, DayMarks>;
+  marks?: Map<string, DayMarks>;
+  min?: string;
 }
 
 const WEEKDAYS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
@@ -56,9 +58,9 @@ function describeDay(date: string, mark: DayMarks | undefined): string {
 
 //календарь под костром (п. 1.2.8): выбор дня, листание месяцев, кнопка «Сегодня»
 
-export default function Calendar({ selectedDate, onSelect, marks }: CalendarProps) {
-  const [month, setMonth] = useState(monthOf(selectedDate));
+export default function Calendar({ selectedDate, onSelect, marks, min }: CalendarProps) {
   const today = todayString();
+  const [month, setMonth] = useState(monthOf(selectedDate || today));
 
   const title = parseDate(`${month}-01`).toLocaleDateString("ru-RU", {
     month: "long",
@@ -72,9 +74,10 @@ export default function Calendar({ selectedDate, onSelect, marks }: CalendarProp
           type="button"
           className="calendar-arrow"
           aria-label="Предыдущий месяц"
+          disabled={!!min && month <= monthOf(min)}
           onClick={() => setMonth(shiftMonth(month, -1))}
         >
-          ‹
+          <ChevronLeft size={16} />
         </button>
 
         <h2>{title.charAt(0).toUpperCase() + title.slice(1).replace(" г.", "")}</h2>
@@ -85,7 +88,7 @@ export default function Calendar({ selectedDate, onSelect, marks }: CalendarProp
           aria-label="Следующий месяц"
           onClick={() => setMonth(shiftMonth(month, 1))}
         >
-          ›
+          <ChevronRight size={16} />
         </button>
       </div>
 
@@ -99,7 +102,7 @@ export default function Calendar({ selectedDate, onSelect, marks }: CalendarProp
             return <span key={`empty-${index}`} />;
           }
 
-          const mark = marks.get(date);
+          const mark = marks?.get(date);
           const classNames = ["calendar-day"];
 
           if (date === selectedDate) classNames.push("calendar-day-selected");
@@ -113,6 +116,7 @@ export default function Calendar({ selectedDate, onSelect, marks }: CalendarProp
               className={classNames.join(" ")}
               aria-label={describeDay(date, mark)}
               aria-pressed={date === selectedDate}
+              disabled={!!min && date < min}
               onClick={() => onSelect(date)}
             >
               {Number(date.slice(8))}
@@ -131,16 +135,16 @@ export default function Calendar({ selectedDate, onSelect, marks }: CalendarProp
       </div>
 
       <div className="calendar-footer">
-        <span className="calendar-legend">
+        {marks && <span className="calendar-legend">
           <i className="calendar-dot-active" /> есть задачи
           <i className="calendar-dot-done" /> выполнено
           <i className="calendar-dot-overdue" /> просрочено
-        </span>
+        </span>}
 
         <button
           type="button"
           className="calendar-today"
-          disabled={selectedDate === today && month === monthOf(today)}
+          disabled={(!!min && today < min) || (selectedDate === today && month === monthOf(today))}
           onClick={() => { setMonth(monthOf(today)); onSelect(today); }}
         >
           Сегодня

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Statistics } from "../../types/statistics";
 import { addDays, parseDate, plural } from "../tasks/taskUtils";
 import "./ActivityChart.css";
@@ -22,6 +23,7 @@ export default function ActivityChart({ range, completedByDate }: Statistics["ac
   const description = ({ date, completed }: typeof columns[number]) =>
     `${fullDate.format(parseDate(date))}, ${completed} ${plural(completed, ["задача", "задачи", "задач"])}`;
   const hoveredItem = hovered === null ? null : columns[hovered];
+  const position = hovered === null ? 0 : (hovered + 0.5) / columns.length * 100;
 
   function move(days: number) {
     setHovered(null);
@@ -31,9 +33,9 @@ export default function ActivityChart({ range, completedByDate }: Statistics["ac
   return (
     <div className="activity-chart">
       <div className="activity-chart-nav">
-        <button type="button" disabled={firstDay === range.from} onClick={() => move(DAYS_PER_PAGE)} aria-label="Предыдущие дни">‹</button>
+        <button type="button" disabled={firstDay === range.from} onClick={() => move(DAYS_PER_PAGE)} aria-label="Предыдущие дни"><ChevronLeft size={16} /></button>
         <span aria-live="polite">{firstDay === lastDay ? fullDate.format(parseDate(lastDay)) : `${shortDate.format(parseDate(firstDay))} — ${fullDate.format(parseDate(lastDay))}`}</span>
-        <button type="button" disabled={offset === 0} onClick={() => move(-DAYS_PER_PAGE)} aria-label="Следующие дни">›</button>
+        <button type="button" disabled={offset === 0} onClick={() => move(-DAYS_PER_PAGE)} aria-label="Следующие дни"><ChevronRight size={16} /></button>
       </div>
       <div className="activity-plot" onMouseLeave={() => setHovered(null)}>
         {[max, max / 2, 0].map((tick) => (
@@ -57,7 +59,8 @@ export default function ActivityChart({ range, completedByDate }: Statistics["ac
           ))}
         </div>
         {hoveredItem && hovered !== null && (
-          <div className="activity-tooltip" style={{ left: `${((hovered + 0.5) / columns.length) * 100}%` }} role="status">
+          <div className="activity-tooltip" role="status"
+            style={{ left: `${position}%`, transform: `translateX(-${position}%)` }}>
             {description(hoveredItem)}
           </div>
         )}

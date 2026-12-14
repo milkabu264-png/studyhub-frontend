@@ -1,4 +1,5 @@
 import Modal from "../../components/Modal/Modal";
+import DateField from "../calendar/DateField";
 import { useState, type FormEvent } from "react";
 
 import type {
@@ -132,22 +133,12 @@ export default function CreateTaskModal({
         </label>
 
         <div className="task-modal-row">
-          <label>
-            Дата
-
-            <input
-              type="date"
-              min={today}
-              value={date}
-              className={errors.date ? "input-error" : ""}
-              onChange={(event) => {
-                setDate(event.target.value);
-                setErrors({ ...errors, date: undefined });
-              }}
-            />
-
-            {errors.date && <span className="error-text">{errors.date}</span>}
-          </label>
+          <DateField label="Дата" min={today} value={date} error={errors.date}
+            onChange={day => {
+              setDate(day);
+              setErrors({ ...errors, date: undefined });
+            }}
+          />
 
           <label>
             Сложность
