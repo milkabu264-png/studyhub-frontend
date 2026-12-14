@@ -7,7 +7,7 @@ import { createSeedFocusSessions } from "./focusSessions";
 import type { AuthResponse, LoginRequest, RegisterRequest, UpdateAccountRequest, User } from "../types/auth";
 import type { Campfire } from "../types/campfire";
 import type { FinishFocusRequest, FocusSession, StartFocusRequest } from "../types/focus";
-import type { CreateNoteRequest, Note, UpdateNoteRequest } from "../types/note";
+import type { Note, NoteInput } from "../types/note";
 import type { CreateTaskRequest, Task, UpdateTaskRequest } from "../types/task";
 import { LOGS_BY_DIFFICULTY } from "../types/task";
 import type { CompleteTaskResponse } from "../services/taskApi";
@@ -425,17 +425,17 @@ export const mockNotes = {
     return respond(() => [...currentData().notes]);
   },
 
-  create(data: CreateNoteRequest): Promise<Note> {
+  create(data: NoteInput): Promise<Note> {
     return respond(() => {
       const now = new Date().toISOString();
-      const note: Note = { id: nextId(), ...data, isPinned: false, createdAt: now, updatedAt: now };
+      const note: Note = { id: nextId(), ...data, createdAt: now, updatedAt: now };
 
       currentData().notes.unshift(note);
       return note;
     });
   },
 
-  update(id: number, data: UpdateNoteRequest): Promise<Note> {
+  update(id: number, data: NoteInput): Promise<Note> {
     return respond(() => {
       const note = findNote(id);
       Object.assign(note, data, { updatedAt: new Date().toISOString() });

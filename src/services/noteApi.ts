@@ -3,8 +3,7 @@ import { mockNotes } from "../mocks/mockServer";
 
 import type {
   Note,
-  CreateNoteRequest,
-  UpdateNoteRequest,
+  NoteInput,
 } from "../types/note.ts";
 
 export function getNotes() {
@@ -16,7 +15,7 @@ export function getNotes() {
 }
 
 export function createNote(
-  data: CreateNoteRequest,
+  data: NoteInput,
 ) {
   if (USE_MOCKS) return mockNotes.create(data);
 
@@ -31,7 +30,7 @@ export function createNote(
 
 export function updateNote(
   id: number,
-  data: UpdateNoteRequest,
+  data: NoteInput,
 ) {
   if (USE_MOCKS) return mockNotes.update(id, data);
 

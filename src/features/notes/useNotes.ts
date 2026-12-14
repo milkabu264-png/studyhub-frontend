@@ -11,9 +11,8 @@ import { failure, success } from "../../shared/result";
 import type { ActionResult } from "../../shared/result";
 
 import type {
-  CreateNoteRequest,
+  NoteInput,
   Note,
-  UpdateNoteRequest,
 } from "../../types/note";
 
 // CONTROLLER заметок (C в MVC) — устроен так же, как useTasks.
@@ -21,27 +20,27 @@ import type {
 // Связывает Model (types/note.ts + services/noteApi.ts) и View (NotebookPage, NoteCard, NoteForm):
 //  - загружает заметки;
 //  - хранит их в состоянии;
-//  - создаёт, изменяет, закрепляет и удаляет заметки.
+//  - создаёт, изменяет и удаляет заметки.
 
 export default function useNotes() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function loadNotes() {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      setNotes(await getNotes());
-    } catch (e) {
-      setError(getErrorMessage(e, "Не удалось загрузить записи. Попробуйте позже"));
-    } finally {
-      setIsLoading(false);
-    }
+  function loadNotes() {
+    return getNotes()
+      .then(setNotes)
+      .catch((e) => setError(getErrorMessage(e, "Не удалось загрузить записи. Попробуйте позже")))
+      .finally(() => setIsLoading(false));
   }
 
   //загружаем заметки один раз при открытии страницы
+  function reloadNotes() {
+    setError(null);
+    setIsLoading(true);
+    return loadNotes();
+  }
+
   useEffect(() => {
     void loadNotes();
   }, []);
@@ -52,7 +51,7 @@ export default function useNotes() {
     );
   }
 
-  async function handleCreateNote(data: CreateNoteRequest): Promise<ActionResult<Note>> {
+  async function handleCreateNote(data: NoteInput): Promise<ActionResult<Note>> {
     try {
       const created = await createNote(data);
       //новая запись — в начале списка
@@ -63,7 +62,7 @@ export default function useNotes() {
     }
   }
 
-  async function handleUpdateNote(id: number, data: UpdateNoteRequest): Promise<ActionResult<Note>> {
+  async function handleUpdateNote(id: number, data: NoteInput): Promise<ActionResult<Note>> {
     try {
       const updated = await updateNote(id, data);
       replaceNote(updated);
@@ -71,16 +70,6 @@ export default function useNotes() {
     } catch (e) {
       return failure(getErrorMessage(e, "Не удалось сохранить. Попробуйте позже"));
     }
-  }
-
-  //закрепить / открепить — это обычное изменение заметки
-  function handleTogglePin(note: Note) {
-    return handleUpdateNote(note.id, {
-      title: note.title,
-      text: note.text,
-      category: note.category,
-      isPinned: !note.isPinned,
-    });
   }
 
   async function handleDeleteNote(id: number): Promise<ActionResult> {
@@ -97,11 +86,10 @@ export default function useNotes() {
     notes,
     isLoading,
     error,
-    reloadNotes: loadNotes,
+    reloadNotes,
     clearError: () => setError(null),
     handleCreateNote,
     handleUpdateNote,
-    handleTogglePin,
     handleDeleteNote,
   };
 }

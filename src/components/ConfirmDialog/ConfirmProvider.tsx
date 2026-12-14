@@ -13,6 +13,7 @@ export default function ConfirmProvider({ children }: { children: ReactNode }) {
   const resolveRef = useRef<((answer: boolean) => void) | null>(null);
 
   const confirm = useCallback((next: ConfirmOptions) => {
+    resolveRef.current?.(false);
     setOptions(next);
 
     return new Promise<boolean>((resolve) => {

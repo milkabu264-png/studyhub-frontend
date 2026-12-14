@@ -2,19 +2,18 @@ import { useState, type FormEvent } from "react";
 
 import { NOTE_MAX_LENGTH, NOTE_TITLE_MAX_LENGTH } from "../../types/note";
 import type {
-  CreateNoteRequest,
+  NoteInput,
   Note,
-  UpdateNoteRequest,
 } from "../../types/note";
 
 import "./NoteForm.css";
 
 interface NoteFormProps {
   //возвращают текст ошибки сервера или null, если всё сохранилось
-  onCreate: (note: CreateNoteRequest) => Promise<string | null>;
+  onCreate: (note: NoteInput) => Promise<string | null>;
   //заметка, которую сейчас редактируют; null — создаём новую
   editingNote?: Note | null;
-  onUpdate?: (id: number, note: UpdateNoteRequest) => Promise<string | null>;
+  onUpdate?: (id: number, note: NoteInput) => Promise<string | null>;
   onCancelEdit?: () => void;
 }
 
@@ -30,7 +29,6 @@ export default function NoteForm({
   //при редактировании поля сразу заполнены данными заметки
   const [title, setTitle] = useState(editingNote?.title ?? "");
   const [text, setText] = useState(editingNote?.text ?? "");
-  const [category, setCategory] = useState(editingNote?.category ?? "");
 
   const [errors, setErrors] = useState<{ title?: string; text?: string }>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -39,7 +37,6 @@ export default function NoteForm({
   function resetForm() {
     setTitle("");
     setText("");
-    setCategory("");
     setErrors({});
   }
 
@@ -54,7 +51,7 @@ export default function NoteForm({
 
     if (!text.trim()) {
       newErrors.text = "Запись не может быть пустой";
-    } else if (text.length > NOTE_MAX_LENGTH) {
+    } else if (text.trim().length > NOTE_MAX_LENGTH) {
       newErrors.text = "Запись слишком длинная";
     }
 
@@ -74,7 +71,6 @@ export default function NoteForm({
     const data = {
       title: title.trim(),
       text: text.trim(),
-      category: category.trim() || null,
     };
 
     setIsSaving(true);
@@ -82,7 +78,7 @@ export default function NoteForm({
 
     const error =
       editingNote && onUpdate
-        ? await onUpdate(editingNote.id, { ...data, isPinned: editingNote.isPinned })
+        ? await onUpdate(editingNote.id, data)
         : await onCreate(data);
 
     setIsSaving(false);
@@ -129,7 +125,7 @@ export default function NoteForm({
 
         <textarea
           id="noteText"
-          maxLength={NOTE_MAX_LENGTH}
+          maxLength={NOTE_MAX_LENGTH + 1}
           placeholder="Введите текст заметки"
           value={text}
           className={errors.text ? "input-error" : ""}
@@ -151,17 +147,6 @@ export default function NoteForm({
             {text.length} / {NOTE_MAX_LENGTH}
           </span>
         </span>
-      </label>
-
-      <label>
-        Категория
-
-        <input
-          type="text"
-          placeholder="Необязательно, например: Учёба"
-          value={category}
-          onChange={(event) => setCategory(event.target.value)}
-        />
       </label>
 
       {serverError && <p className="note-form-server-error" role="alert">{serverError}</p>}

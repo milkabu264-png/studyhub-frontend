@@ -3,12 +3,6 @@ import { useState } from "react";
 import NoteCard from "../../features/notes/NoteCard";
 import NoteForm from "../../features/notes/NoteForm";
 import useNotes from "../../features/notes/useNotes";
-import {
-  filterNotes,
-  getNoteCategories,
-  sortNotes,
-} from "../../features/notes/noteUtils";
-
 import useConfirm from "../../components/ConfirmDialog/useConfirm";
 import useToast from "../../components/Toast/useToast";
 
@@ -29,28 +23,14 @@ function NotebookPage() {
     clearError,
     handleCreateNote,
     handleUpdateNote,
-    handleTogglePin,
     handleDeleteNote,
   } = useNotes();
 
   const confirm = useConfirm();
   const showToast = useToast();
 
-  const [search, setSearch] = useState("");
-
   //заметка, открытая в форме для редактирования
   const [editingNote, setEditingNote] = useState<Note | null>(null);
-
-  //выбранная категория; null — показываем все
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
-
-  const categories = getNoteCategories(notes);
-
-  const notesInCategory = activeCategory
-    ? notes.filter((note) => note.category === activeCategory)
-    : notes;
-
-  const sortedNotes = sortNotes(filterNotes(notesInCategory, search));
 
   async function deleteNote(note: Note) {
     const ok = await confirm({
@@ -79,19 +59,10 @@ function NotebookPage() {
     }
   }
 
-  async function togglePin(note: Note) {
-    const result = await handleTogglePin(note);
-
-    if (!result.ok) {
-      showToast(result.error, "error");
-    }
-  }
-
   return (
     <div className="notebook-page">
       <div className="notebook-header">
         <h1>Блокнот</h1>
-        <p>Мысли под рукой: запишите, пока не убежали.</p>
       </div>
 
       <div className="notebook-content">
@@ -119,41 +90,8 @@ function NotebookPage() {
 
         <section className="notebook-notes">
           <div className="notebook-notes-header">
-            <h2>Мои записи</h2>
-            <span>{notes.length}</span>
-
-            <input
-              type="search"
-              className="notebook-search"
-              placeholder="Найти заметку…"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
+            <h2>Записи</h2>
           </div>
-
-          {categories.length > 0 && (
-            <div className="notebook-categories">
-              <button
-                type="button"
-                className={activeCategory === null ? "notebook-category notebook-category-active" : "notebook-category"}
-                onClick={() => setActiveCategory(null)}
-              >
-                Все
-              </button>
-
-              {categories.map((category) => (
-                <button
-                  key={category}
-                  type="button"
-                  className={activeCategory === category ? "notebook-category notebook-category-active" : "notebook-category"}
-                  onClick={() => setActiveCategory(category)}
-                >
-                  {category}
-                </button>
-              ))}
-            </div>
-          )}
-
           {error && (
             <div className="notebook-error" role="alert">
               <span>{error}</span>
@@ -174,18 +112,17 @@ function NotebookPage() {
                 <div key={n} className="notebook-skeleton" />
               ))}
             </div>
-          ) : sortedNotes.length === 0 ? (
+          ) : notes.length === 0 ? (
             <p className="notebook-empty">
-              {search || activeCategory ? "Ничего не нашлось" : "Здесь пока пусто"}
+              Здесь пока пусто
             </p>
           ) : (
             <div className="notebook-grid">
-              {sortedNotes.map((note) => (
+              {notes.map((note) => (
                 <NoteCard
                   key={note.id}
                   note={note}
-                  onTogglePin={(item) => void togglePin(item)}
-                  onEdit={(item) => {
+                      onEdit={(item) => {
                     setEditingNote(item);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
