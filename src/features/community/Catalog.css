@@ -25,8 +25,7 @@
 }
 
 .catalog-query,
-.catalog-sort,
-.catalog-available {
+.catalog-sort {
   position: relative;
   display: flex;
   align-items: center;
@@ -44,8 +43,7 @@
 }
 
 .catalog-query svg,
-.catalog-sort svg,
-.catalog-available svg {
+.catalog-sort svg {
   position: absolute;
   pointer-events: none;
 }
@@ -77,27 +75,6 @@
 
 .catalog-categories button:hover { background: var(--color-surface-muted); }
 .catalog-categories button[aria-pressed="true"] { background: var(--color-secondary); }
-
-.catalog-available {
-  gap: 9px;
-  width: fit-content;
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.catalog-available input {
-  appearance: none;
-  width: 21px;
-  height: 21px;
-  border-radius: 50%;
-  margin: 0;
-  border: 1px solid var(--ink-soft);
-  cursor: pointer;
-}
-.catalog-available input:checked { background: var(--color-text); border-color: var(--color-text); }
-.catalog-available svg { left: 3.5px; color: var(--color-surface); }
-.catalog-available input:not(:checked) + svg { visibility: hidden; }
 
 .catalog-results {
   display: grid;

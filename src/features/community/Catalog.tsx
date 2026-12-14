@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Atom, BookOpen, Check, ChevronDown, CodeXml, FlaskConical, Layers, Search } from "lucide-react";
+import { Atom, BookOpen, ChevronDown, CodeXml, FlaskConical, Layers, Search } from "lucide-react";
 import { get, roomPath, useResource, type RoomInfo } from "./community";
-import { capacityOf, categories, categoryOf, formats, isFull, type Category } from "./spaceOptions";
+import { capacityOf, categories, categoryOf, formats, type Category } from "./spaceOptions";
 import { OccupancyBar, Retry } from "./Shared";
 import "./Catalog.css";
 
@@ -61,13 +61,11 @@ export default function Catalog() {
   const { data, error, reload } = useResource(loadCatalog, "community");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category | "all">("all");
-  const [available, setAvailable] = useState(false);
   const [sort, setSort] = useState("popular");
   const [limit, setLimit] = useState(pageSize);
   const words = normalize(query).split(/\s+/).filter(Boolean);
   const rooms = (data ?? []).filter(room =>
-    (category === "all" || categoryOf(room) === category) &&
-    (!available || !isFull(room)) && matches(room, words)
+    (category === "all" || categoryOf(room) === category) && matches(room, words)
   );
   rooms.sort((a, b) => {
     if (sort === "name") return a.name.localeCompare(b.name, "ru");
@@ -87,11 +85,6 @@ export default function Catalog() {
           <button key={id} type="button" aria-pressed={category === id}
             onClick={() => { setCategory(id as typeof category); setLimit(pageSize); }}>{label}</button>)}
       </div>
-      <label className="catalog-available">
-        <input type="checkbox" checked={available} onChange={event => setAvailable(event.target.checked)} />
-        <Check size={14} strokeWidth={3} aria-hidden />
-        Есть места
-      </label>
       <div className="catalog-sort">
         <select className="co-field" aria-label="Сортировка" value={sort} onChange={event => setSort(event.target.value)}>
           <option value="popular">Популярные</option>
@@ -111,7 +104,7 @@ export default function Catalog() {
         {!data.length ? "Открытых пространств пока нет" : <>
           <p>Подходящих комнат нет</p>
           <button className="co-text" onClick={() => {
-            setQuery(""); setCategory("all"); setAvailable(false); setLimit(pageSize);
+            setQuery(""); setCategory("all"); setLimit(pageSize);
           }}>Показать все комнаты</button>
         </>}
       </div>}
