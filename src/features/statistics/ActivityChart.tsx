@@ -1,109 +1,70 @@
 import { useState } from "react";
-
-import type { DayActivity } from "../../types/statistics";
-import { formatShortDate, formatWeekday, isToday } from "./statisticsUtils";
-import { plural } from "../tasks/taskUtils";
-
+import type { Statistics } from "../../types/statistics";
+import { addDays, parseDate, plural } from "../tasks/taskUtils";
 import "./ActivityChart.css";
 
-interface ActivityChartProps {
-  activity: DayActivity[];
-  unit: "day" | "week";
-}
+const DAYS_PER_PAGE = 14;
+const shortDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" });
+const fullDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" });
 
-//верх шкалы — «круглое» число, чтобы подписи были целыми: 4, 6, 8 …
-function getScaleMax(values: number[]): number {
-  const max = Math.max(...values, 0);
-  return max <= 4 ? 4 : Math.ceil(max / 2) * 2;
-}
-
-//подпись под столбиком; на длинном графике подписываем не каждый, чтобы не было каши
-function getAxisLabel(item: DayActivity, index: number, total: number, unit: "day" | "week"): string {
-  if (unit === "week") {
-    return index % 3 === 0 || index === total - 1 ? formatShortDate(item.date) : "";
-  }
-
-  if (total <= 7) {
-    return isToday(item.date) ? "сегодня" : formatWeekday(item.date);
-  }
-
-  if (isToday(item.date)) {
-    return "сегодня";
-  }
-
-  //на месячном графике — каждый пятый день, но не вплотную к «сегодня»
-  return index % 5 === 0 && index < total - 3 ? formatShortDate(item.date) : "";
-}
-
-//текст подсказки и подписи для экранных дикторов
-function describe(item: DayActivity, unit: "day" | "week"): string {
-  const when = unit === "week" ? `неделя с ${formatShortDate(item.date)}` : formatShortDate(item.date);
-  return `${when}: ${item.completed} ${plural(item.completed, ["задача", "задачи", "задач"])}`;
-}
-
-//столбчатый график: сколько задач выполнено в каждый день (или неделю)
-
-export default function ActivityChart({ activity, unit }: ActivityChartProps) {
-  //над каким столбиком курсор (или фокус с клавиатуры)
+export default function ActivityChart({ range, completedByDate }: Statistics["activity"]) {
+  const [offset, setOffset] = useState(0);
   const [hovered, setHovered] = useState<number | null>(null);
+  const lastDay = addDays(range.to, -offset);
+  const columns: { date: string; completed: number }[] = [];
+  for (let day = lastDay; day >= range.from && columns.length < DAYS_PER_PAGE; day = addDays(day, -1)) {
+    columns.unshift({ date: day, completed: completedByDate.get(day) ?? 0 });
+  }
+  if (!columns.length) return null;
 
-  const scaleMax = getScaleMax(activity.map((item) => item.completed));
-  const ticks = [scaleMax, scaleMax / 2, 0];
+  const firstDay = columns[0].date;
+  const max = Math.max(4, ...columns.map(({ completed }) => Math.ceil(completed / 2) * 2));
+  const description = ({ date, completed }: typeof columns[number]) =>
+    `${fullDate.format(parseDate(date))}, ${completed} ${plural(completed, ["задача", "задачи", "задач"])}`;
+  const hoveredItem = hovered === null ? null : columns[hovered];
 
-  const hoveredItem = hovered === null ? null : activity[hovered];
+  function move(days: number) {
+    setHovered(null);
+    setOffset(offset + days);
+  }
 
   return (
     <div className="activity-chart">
+      <div className="activity-chart-nav">
+        <button type="button" disabled={firstDay === range.from} onClick={() => move(DAYS_PER_PAGE)} aria-label="Предыдущие дни">‹</button>
+        <span aria-live="polite">{firstDay === lastDay ? fullDate.format(parseDate(lastDay)) : `${shortDate.format(parseDate(firstDay))} — ${fullDate.format(parseDate(lastDay))}`}</span>
+        <button type="button" disabled={offset === 0} onClick={() => move(-DAYS_PER_PAGE)} aria-label="Следующие дни">›</button>
+      </div>
       <div className="activity-plot" onMouseLeave={() => setHovered(null)}>
-        {/* горизонтальные линии шкалы с подписями слева */}
-        {ticks.map((tick) => (
-          <div
-            key={tick}
-            className="activity-gridline"
-            style={{ bottom: `${(tick / scaleMax) * 100}%` }}
-          >
+        {[max, max / 2, 0].map((tick) => (
+          <div key={tick} className="activity-gridline" style={{ bottom: `${(tick / max) * 100}%` }}>
             <span>{tick}</span>
           </div>
         ))}
-
         <div className="activity-columns">
-          {activity.map((item, index) => (
+          {columns.map((item, index) => (
             <div
               key={item.date}
               className={hovered === index ? "activity-slot activity-slot-hovered" : "activity-slot"}
               tabIndex={0}
-              aria-label={describe(item, unit)}
+              aria-label={description(item)}
               onMouseEnter={() => setHovered(index)}
               onFocus={() => setHovered(index)}
               onBlur={() => setHovered(null)}
             >
-              <span
-                className="activity-bar"
-                style={{ height: `${(item.completed / scaleMax) * 100}%` }}
-              />
+              <span className="activity-bar" style={{ height: `${(item.completed / max) * 100}%` }} />
             </div>
           ))}
         </div>
-
         {hoveredItem && hovered !== null && (
-          <div
-            className="activity-tooltip"
-            style={{ left: `${((hovered + 0.5) / activity.length) * 100}%` }}
-            role="status"
-          >
-            {describe(hoveredItem, unit)}
+          <div className="activity-tooltip" style={{ left: `${((hovered + 0.5) / columns.length) * 100}%` }} role="status">
+            {description(hoveredItem)}
           </div>
         )}
       </div>
-
       <div className="activity-axis" aria-hidden="true">
-        {activity.map((item, index) => (
-          <span
-            key={item.date}
-            className={isToday(item.date) && unit === "day" ? "activity-axis-today" : undefined}
-          >
-            {getAxisLabel(item, index, activity.length, unit)}
-          </span>
+        {columns.map(({ date }, index) => (
+          <span key={date}>{index % 2 === 0 ? shortDate.format(parseDate(date)) : ""}</span>
         ))}
       </div>
     </div>

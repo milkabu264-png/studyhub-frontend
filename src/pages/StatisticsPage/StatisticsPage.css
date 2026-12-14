@@ -20,13 +20,6 @@
   letter-spacing: -0.02em;
 }
 
-.statistics-header p {
-  margin: 0;
-
-  font-size: 13px;
-  color: var(--color-muted);
-}
-
 /* переключатель периода */
 .statistics-periods {
   display: flex;
@@ -178,14 +171,6 @@
   }
 }
 
-.statistics-panel-empty {
-  margin: 0;
-  padding: 12px 0;
-
-  font-size: 13px;
-  color: var(--color-muted);
-}
-
 /* график активности — на всю ширину */
 .statistics-panel-wide {
   grid-column: 1 / -1;
@@ -257,3 +242,5 @@
   font-size: 13px;
   color: var(--color-danger);
 }
+
+.statistics-periods { flex-wrap: wrap; }

@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import ActivityChart from "../../features/statistics/ActivityChart";
 import BarList from "../../features/statistics/BarList";
 import StatCard from "../../features/statistics/StatCard";
-import StreakBanner from "../../features/statistics/StreakBanner";
 import useStatistics from "../../features/statistics/useStatistics";
 import { PERIOD_LABELS } from "../../features/statistics/statisticsUtils";
 import { DIFFICULTY_LABELS } from "../../features/tasks/taskUtils";
@@ -27,28 +26,25 @@ function StatisticsPage() {
     setRange,
     rangeError,
     isLoading,
+    isFocusLoading,
     error,
     reloadStatistics,
+    reloadFocus,
   } = useStatistics();
 
-  //за выбранный период нет ни выполненных задач, ни фокуса
-  const isEmpty =
-    statistics.completed + statistics.failed === 0 && statistics.focusSeconds === 0;
-
-  function getActivityHint(): string {
-    const what = statistics.activityUnit === "week" ? "по неделям" : "по дням";
-
-    if (period === "all") return `Выполнено задач ${what}, последние 12 недель`;
-    if (period === "range") return `Выполнено задач ${what} за выбранные даты`;
-    return `Выполнено задач ${what}, последние ${statistics.activity.length} дней`;
-  }
+  const isEmpty = statistics.completed + statistics.failed === 0 && statistics.focusSeconds === 0;
+  const focusUnavailable = !isFocusLoading && statistics.focusSeconds === null;
+  const focusHint = statistics.focusNeedsIntervals ? "Для выбранного периода нужны интервалы работы или пауз."
+    : statistics.focusSeconds === null ? undefined
+    : statistics.roomSeconds ? `из них в комнатах — ${formatDuration(statistics.roomSeconds)}` : "без учёта пауз";
+  const focusValue = isFocusLoading ? "Загружаем…"
+    : statistics.focusSeconds === null ? "Данные недоступны" : formatDuration(statistics.focusSeconds);
 
   return (
     <div className="statistics-page">
       <div className="statistics-header">
         <div>
           <h1>Статистика</h1>
-          <p>Считается из задач и фокус-сессий — без гонки, просто чтобы видеть свой ритм.</p>
         </div>
 
         {/* выбор периода — те же варианты, что были в выпадающем списке */}
@@ -108,7 +104,7 @@ function StatisticsPage() {
             <div key={n} className="statistics-skeleton" />
           ))}
         </div>
-      ) : (
+      ) : !rangeError && !error && (
         <>
           <section className="statistics-cards" aria-label="Общая статистика">
             <StatCard
@@ -120,19 +116,18 @@ function StatisticsPage() {
             <StatCard
               label="Выполнено задач"
               value={statistics.completed}
-              hint={`ещё активных: ${statistics.active}`}
             />
 
             <StatCard
               label="Не выполнено задач"
               value={statistics.failed}
-              hint={`доля выполненных — ${statistics.completionRate}%`}
             />
 
             <StatCard
               label="Время фокуса"
-              value={statistics.focusSeconds === 0 ? "0 мин" : formatDuration(statistics.focusSeconds)}
-              hint="без учёта пауз"
+              value={focusValue}
+              hint={focusHint}
+              onRetry={focusUnavailable ? () => void reloadFocus() : undefined}
             />
           </section>
 
@@ -144,20 +139,11 @@ function StatisticsPage() {
             </div>
           )}
 
-          <StreakBanner
-            streakDays={statistics.streakDays}
-            bestDay={statistics.bestDay}
-          />
-
           <div className="statistics-panels">
             <section className="statistics-panel statistics-panel-wide">
               <h2>Активность</h2>
-              <p className="statistics-panel-hint">{getActivityHint()}</p>
-
-              <ActivityChart
-                activity={statistics.activity}
-                unit={statistics.activityUnit}
-              />
+              <p className="statistics-panel-hint">Выполнено задач по дням</p>
+              <ActivityChart key={`${period}:${statistics.activity.range.from}:${statistics.activity.range.to}`} {...statistics.activity} />
             </section>
 
             <section className="statistics-panel">
@@ -174,22 +160,6 @@ function StatisticsPage() {
               />
             </section>
 
-            <section className="statistics-panel">
-              <h2>По категориям</h2>
-              <p className="statistics-panel-hint">Выполнено задач</p>
-
-              {statistics.byCategory.length === 0 ? (
-                <p className="statistics-panel-empty">За этот период пока ничего не сгорело</p>
-              ) : (
-                <BarList
-                  ariaLabel="Выполнено задач по категориям"
-                  items={statistics.byCategory.map((item) => ({
-                    label: item.category,
-                    value: item.completed,
-                  }))}
-                />
-              )}
-            </section>
           </div>
         </>
       )}

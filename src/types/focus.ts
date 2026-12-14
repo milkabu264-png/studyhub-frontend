@@ -30,3 +30,15 @@ export const FOCUS_MIN_SECONDS = 60;
 export const FOCUS_MAX_SECONDS = 12 * 60 * 60;
 
 //таймер — от 1 минуты до 12 часов
+
+export interface FocusPause {
+  pausedAt: string;
+  resumedAt: string | null;
+}
+
+export type FocusHistoryEntry = Partial<FocusSession> & {
+  spaceId?: string | null;
+  focusedMs?: number;
+  segments?: { startedAt: string; endedAt: string }[];
+  pauses?: FocusPause[];
+};

@@ -1,282 +1,130 @@
 import type { Task } from "../../types/task";
 import { POINTS_BY_DIFFICULTY } from "../../types/task";
-import type { FocusSession } from "../../types/focus";
-import type {
-  DateRange,
-  DayActivity,
-  Statistics,
-  StatisticsPeriod,
-} from "../../types/statistics";
-
-// Подсчёт статистики — чистые функции без React (п. 1.5).
-// Статистика не вводится вручную: она считается из задач (GET /tasks) и фокус-сессий (GET /focus/sessions).
+import type { FocusHistoryEntry, FocusPause } from "../../types/focus";
+import type { DateRange, Statistics, StatisticsPeriod } from "../../types/statistics";
+import { addDays, parseDate, toDateString } from "../tasks/taskUtils";
 
 export const PERIOD_LABELS: Record<StatisticsPeriod, string> = {
   day: "День",
   week: "Неделя",
   month: "Месяц",
-  range: "Даты",
+  range: "Диапазон дат",
   all: "Всё время",
 };
 
-//сколько дней входит в период (для «Всё время» — без ограничения; для «Даты» — свои границы)
-const PERIOD_DAYS: Record<Exclude<StatisticsPeriod, "range">, number | null> = {
-  day: 1,
-  week: 7,
-  month: 30,
-  all: null,
-};
+const PERIOD_DAYS = { day: 1, week: 7, month: 30 };
 
-//в произвольном диапазоне до стольких дней график по дням, дальше — по неделям
-const RANGE_DAILY_LIMIT = 31;
-
-//сколько недель показываем на графике для «Всё время»
-const ALL_TIME_WEEKS = 12;
-
-function startOfDay(date: Date): Date {
-  const result = new Date(date);
-  result.setHours(0, 0, 0, 0);
-  return result;
-}
-
-function addDays(date: Date, days: number): Date {
-  const result = new Date(date);
-  result.setDate(result.getDate() + days);
-  return result;
-}
-
-//Date → "YYYY-MM-DD" по местному времени
-export function toDayKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-interface PeriodBounds {
-  //null — без начала («Всё время»)
-  start: Date | null;
-  end: Date;
-}
-
-//границы периода (включительно)
-function getPeriodBounds(period: StatisticsPeriod, now: Date, range?: DateRange): PeriodBounds {
-  if (period === "range" && range) {
-    return {
-      start: new Date(`${range.from}T00:00:00`),
-      end: new Date(`${range.to}T00:00:00`),
-    };
+function activeIntervals(start: number, end: number, pauses: FocusPause[]): [number, number][] | null {
+  const gaps = pauses.map((pause): [number, number] => [
+    Date.parse(pause?.pausedAt ?? ""), pause?.resumedAt === null ? end : Date.parse(pause?.resumedAt ?? ""),
+  ]).sort(([a], [b]) => a - b);
+  const intervals: [number, number][] = [];
+  let cursor = start;
+  for (const [pausedAt, resumedAt] of gaps) {
+    if (!(cursor <= pausedAt && pausedAt <= resumedAt && resumedAt <= end)) return null;
+    intervals.push([cursor, pausedAt]);
+    cursor = resumedAt;
   }
-
-  const days = period === "range" ? 7 : PERIOD_DAYS[period];
-  const end = startOfDay(now);
-
-  return { start: days === null ? null : addDays(end, -(days - 1)), end };
-}
-
-//день, к которому относится задача: выполненная — по дню выполнения, остальные — по дедлайну
-function getTaskDay(task: Task): Date {
-  if (task.status === "completed" && task.completedAt) {
-    return startOfDay(new Date(task.completedAt));
-  }
-
-  return new Date(`${task.date}T00:00:00`);
-}
-
-function isInPeriod(day: Date, bounds: PeriodBounds): boolean {
-  return (bounds.start === null || day >= bounds.start) && day <= bounds.end;
-}
-
-//сколько задач выполнено в каждый день: { "2026-10-14": 3, ... }
-function countCompletedByDay(tasks: Task[]): Map<string, number> {
-  const counts = new Map<string, number>();
-
-  for (const task of tasks) {
-    if (task.status === "completed" && task.completedAt) {
-      const key = toDayKey(new Date(task.completedAt));
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-  }
-
-  return counts;
-}
-
-//сумма выполненных задач за 7 дней, начиная с weekStart
-function sumWeek(byDay: Map<string, number>, weekStart: Date): number {
-  let completed = 0;
-
-  for (let d = 0; d < 7; d += 1) {
-    completed += byDay.get(toDayKey(addDays(weekStart, d))) ?? 0;
-  }
-
-  return completed;
-}
-
-//столбики графика: по дням (неделя, месяц, короткий диапазон) или по неделям (всё время, длинный диапазон)
-function buildActivity(
-  byDay: Map<string, number>,
-  period: StatisticsPeriod,
-  bounds: PeriodBounds,
-): { activity: DayActivity[]; unit: "day" | "week" } {
-  const end = bounds.end;
-
-  if (period === "range" && bounds.start) {
-    const days = Math.round((end.getTime() - bounds.start.getTime()) / 86_400_000) + 1;
-
-    if (days <= RANGE_DAILY_LIMIT) {
-      const activity = Array.from({ length: days }, (_, i) => {
-        const day = addDays(bounds.start as Date, i);
-        return { date: toDayKey(day), completed: byDay.get(toDayKey(day)) ?? 0 };
-      });
-
-      return { activity, unit: "day" };
-    }
-
-    const weeks = Math.ceil(days / 7);
-    const activity = Array.from({ length: weeks }, (_, i) => {
-      const weekStart = addDays(bounds.start as Date, i * 7);
-      return { date: toDayKey(weekStart), completed: sumWeek(byDay, weekStart) };
-    });
-
-    return { activity, unit: "week" };
-  }
-
-  if (period === "all") {
-    const activity = Array.from({ length: ALL_TIME_WEEKS }, (_, i) => {
-      const weekStart = addDays(end, -7 * (ALL_TIME_WEEKS - i) + 1);
-      return { date: toDayKey(weekStart), completed: sumWeek(byDay, weekStart) };
-    });
-
-    return { activity, unit: "week" };
-  }
-
-  //для периода «День» всё равно показываем неделю — один столбик ничего не говорит
-  const days = period === "month" ? 30 : 7;
-
-  const activity = Array.from({ length: days }, (_, i) => {
-    const day = addDays(end, -(days - 1 - i));
-    return { date: toDayKey(day), completed: byDay.get(toDayKey(day)) ?? 0 };
-  });
-
-  return { activity, unit: "day" };
-}
-
-//сколько дней подряд (до сегодня) выполнялась хотя бы одна задача
-function countStreak(byDay: Map<string, number>, now: Date): number {
-  let day = startOfDay(now);
-
-  //если сегодня ещё ничего не сделано, серия не прерывается — считаем со вчера
-  if (!byDay.get(toDayKey(day))) {
-    day = addDays(day, -1);
-  }
-
-  let streak = 0;
-
-  while (byDay.get(toDayKey(day))) {
-    streak += 1;
-    day = addDays(day, -1);
-  }
-
-  return streak;
+  intervals.push([cursor, end]);
+  return intervals;
 }
 
 export function calculateStatistics(
   tasks: Task[],
-  focusSessions: FocusSession[],
+  focusSessions: FocusHistoryEntry[] | null,
   period: StatisticsPeriod,
-  range?: DateRange,
+  selectedRange: DateRange,
   now = new Date(),
 ): Statistics {
-  const bounds = getPeriodBounds(period, now, range);
-
-  const inPeriod = tasks.filter((task) => isInPeriod(getTaskDay(task), bounds));
-
-  const completedTasks = inPeriod.filter((task) => task.status === "completed");
-  const failed = inPeriod.filter((task) => task.status === "failed").length;
-  const active = inPeriod.filter((task) => task.status === "active").length;
-
-  const completed = completedTasks.length;
-  const finished = completed + failed;
-
+  const today = toDateString(now);
+  const range = period === "range" ? selectedRange : {
+    from: period === "all" ? "" : addDays(today, 1 - PERIOD_DAYS[period]),
+    to: today,
+  };
+  const inPeriod = (day: string) => day >= range.from && day <= range.to;
   const byDifficulty = { easy: 0, medium: 0, hard: 0 };
-  const categories = new Map<string, number>();
+  const completedByDate = new Map<string, number>();
+  let firstActivity = today;
   let points = 0;
+  let totalPoints = 0;
+  let completed = 0;
+  let failed = 0;
 
-  for (const task of completedTasks) {
-    byDifficulty[task.difficulty] += 1;
-    points += POINTS_BY_DIFFICULTY[task.difficulty];
-
-    const category = task.category ?? "Без категории";
-    categories.set(category, (categories.get(category) ?? 0) + 1);
-  }
-
-  //очки за всё время — сумма за все выполненные задачи; очки только растут
-  const totalPoints = tasks
-    .filter((task) => task.status === "completed")
-    .reduce((sum, task) => sum + POINTS_BY_DIFFICULTY[task.difficulty], 0);
-
-  //время фокуса без пауз по завершённым и прерванным сессиям
-  const focusSeconds = focusSessions
-    .filter(
-      (session) =>
-        session.status !== "active" &&
-        isInPeriod(startOfDay(new Date(session.startedAt)), bounds),
-    )
-    .reduce((sum, session) => sum + session.focusedSeconds, 0);
-
-  const byCategory = [...categories.entries()]
-    .map(([category, count]) => ({ category, completed: count }))
-    .sort((a, b) => b.completed - a.completed);
-
-  const byDay = countCompletedByDay(tasks);
-
-  //самый продуктивный день внутри периода
-  let bestDay: DayActivity | null = null;
-
-  for (const [date, count] of byDay) {
-    const day = new Date(`${date}T00:00:00`);
-
-    if (isInPeriod(day, bounds) && (!bestDay || count > bestDay.completed)) {
-      bestDay = { date, completed: count };
+  for (const task of tasks) {
+    if (!task.completedAt || task.status === "active") continue;
+    const day = toDateString(new Date(task.completedAt));
+    if (task.status === "completed") totalPoints += POINTS_BY_DIFFICULTY[task.difficulty];
+    if (!inPeriod(day)) continue;
+    if (day < firstActivity) firstActivity = day;
+    if (task.status === "failed") {
+      failed += 1;
+    } else {
+      completed += 1;
+      points += POINTS_BY_DIFFICULTY[task.difficulty];
+      byDifficulty[task.difficulty] += 1;
+      completedByDate.set(day, (completedByDate.get(day) ?? 0) + 1);
     }
   }
 
-  const { activity, unit } = buildActivity(byDay, period, bounds);
+  const from = range.from ? parseDate(range.from).getTime() : -Infinity;
+  const until = parseDate(addDays(range.to, 1)).getTime();
+  let focusedMs = 0;
+  let roomMs = 0;
+  let focusAvailable = focusSessions !== null;
+  let focusNeedsIntervals = false;
+  for (const session of focusSessions ?? []) {
+    if (session.status === "active") continue;
+    if (session.status !== "completed" && session.status !== "interrupted") {
+      focusAvailable = false;
+      continue;
+    }
+
+    const start = Date.parse(session.startedAt ?? "");
+    const end = Date.parse(session.endedAt ?? "");
+    const reported = session.focusedMs ?? (session.focusedSeconds ?? NaN) * 1000;
+    let intervals: [number, number][] | null = null;
+    if (Array.isArray(session.segments) && session.segments.length > 0) {
+      const segments = session.segments.map((segment): [number, number] => [
+        Date.parse(segment?.startedAt ?? ""), Date.parse(segment?.endedAt ?? ""),
+      ]);
+      if (segments.every(([from, to]) => from <= to)) intervals = segments;
+    } else if (Array.isArray(session.pauses) && start <= end) {
+      // Older records may have a total duration but no pause history.
+      if (session.pauses.length > 0 || !Number.isFinite(reported) || Math.abs(end - start - reported) < 1000) {
+        intervals = activeIntervals(start, end, session.pauses);
+      }
+    }
+
+    if (intervals) {
+      for (const [intervalStart, intervalEnd] of intervals) {
+        const overlap = Math.min(intervalEnd, until) - Math.max(intervalStart, from);
+        if (overlap <= 0) continue;
+        focusedMs += overlap;
+        if (session.spaceId) roomMs += overlap;
+        const day = toDateString(new Date(intervalStart));
+        if (day < firstActivity) firstActivity = day;
+      }
+    } else if (Number.isFinite(reported) && reported >= 0 && Number.isFinite(end)) {
+      if (reported === 0 || end <= from || start >= until) continue;
+      if ((start >= from || from === -Infinity) && end <= until) {
+        focusedMs += reported;
+        if (session.spaceId) roomMs += reported;
+        const day = toDateString(new Date(Number.isFinite(start) ? start : end));
+        if (day < firstActivity) firstActivity = day;
+      } else {
+        // A total alone cannot identify how much activity occurred on either side of the period boundary.
+        focusAvailable = false;
+        focusNeedsIntervals = true;
+      }
+    } else {
+      focusAvailable = false;
+    }
+  }
+  const focusSeconds = focusAvailable ? Math.floor(focusedMs / 1000) : null;
 
   return {
-    period,
-    points,
-    totalPoints,
-    focusSeconds,
-    completed,
-    failed,
-    active,
-    completionRate: finished === 0 ? 0 : Math.round((completed / finished) * 100),
-    byDifficulty,
-    byCategory,
-    activity,
-    activityUnit: unit,
-    streakDays: countStreak(byDay, now),
-    bestDay,
+    points, totalPoints, completed, failed, byDifficulty, focusSeconds, focusNeedsIntervals,
+    roomSeconds: Math.floor(roomMs / 1000),
+    activity: { range: { from: range.from || firstActivity, to: range.to }, completedByDate },
   };
-}
-
-//«14 окт.»
-export function formatShortDate(dayKey: string): string {
-  return new Date(`${dayKey}T00:00:00`).toLocaleDateString("ru-RU", {
-    day: "numeric",
-    month: "short",
-  });
-}
-
-//«пн», «вт» …
-export function formatWeekday(dayKey: string): string {
-  return new Date(`${dayKey}T00:00:00`).toLocaleDateString("ru-RU", {
-    weekday: "short",
-  });
-}
-
-export function isToday(dayKey: string, now = new Date()): boolean {
-  return dayKey === toDayKey(now);
 }
