@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, MessageCircle, Pencil, Search, UserPlus } from "lucide-react";
 import useConfirm from "../../components/ConfirmDialog/useConfirm";
 import { change, friendsPath, get, refresh, useAction, type Community, type Contact, type Person } from "./community";
-import { Avatar, Modal, Tabs } from "./Shared";
+import { Avatar, Modal } from "./Shared";
 import Chat from "./Chat";
 
 function FriendRow({ person, contact, me }: { person: Person; contact?: Contact; me: number }) {
@@ -78,7 +78,6 @@ export default function Friends({ community }: { community: Community }) {
 
   if (peer) return <div className="co-direct">
     <aside className="co-box">
-      <Tabs friends requests={received.length} />
       <Link to={friendsPath} className="co-text"><ArrowLeft size={16} />Все друзья</Link>
       <h2>Диалоги</h2>
       {friends.map(friend => <Link className={"co-contact" + (current === friend ? " current" : "")}
@@ -107,7 +106,6 @@ export default function Friends({ community }: { community: Community }) {
     </section>;
   }
   return <div className="co-directory">
-    <Tabs friends requests={received.length} />
     <div className="co-between">
       <h1>Друзья</h1>
       <button className="co-btn" onClick={() => setEditing(true)}><Pencil size={15} />{me.nickname} · ID {me.id}</button>

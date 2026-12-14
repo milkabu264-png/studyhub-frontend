@@ -1,14 +1,19 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { X } from "lucide-react";
-import { communityPath, friendsPath, type Person } from "./community";
+import { communityPath, friendsPath, mySpacesPath, type Community, type Person } from "./community";
 
-export function Tabs({ friends = false, requests = 0 }: { friends?: boolean; requests?: number }) {
+export function Tabs({ community }: { community: Community }) {
+  const requests = community.contacts.filter(c => c.state === "received").length;
+  const invitations = community.rooms.filter(room => room.invitedBy && !room.joined).length;
   return <nav className="co-tabs" aria-label="Коворкинг">
-    <Link to={communityPath} aria-current={friends ? undefined : "page"}>Пространства</Link>
-    <Link to={friendsPath} aria-current={friends ? "page" : undefined}>Друзья
+    <NavLink to={communityPath} end>Поиск пространств</NavLink>
+    <NavLink to={mySpacesPath}>Мои пространства
+      {invitations > 0 && <span className="co-count">{invitations}</span>}
+    </NavLink>
+    <NavLink to={friendsPath}>Друзья
       {requests > 0 && <span className="co-count">{requests}</span>}
-    </Link>
+    </NavLink>
   </nav>;
 }
 

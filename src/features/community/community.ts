@@ -54,6 +54,7 @@ export interface Message {
 }
 
 export const communityPath = "/coworking";
+export const mySpacesPath = communityPath + "/mine";
 export const friendsPath = communityPath + "/friends";
 export const roomPath = (id: string) => communityPath + "/rooms/" + id;
 

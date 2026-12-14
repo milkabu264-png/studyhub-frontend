@@ -8,7 +8,7 @@ import FocusPanel from "../focus/FocusPanel";
 import { formatClock } from "../focus/focusUtils";
 import { change, communityPath, friendsPath, refresh, roomPath, useAction, useResource,
   type Community, type Participant, type RoomDetails } from "./community";
-import { Avatar, Modal, Retry, Tabs } from "./Shared";
+import { Avatar, Modal, Retry } from "./Shared";
 import { Access, RoomCard, SpaceForm } from "./Spaces";
 import Chat from "./Chat";
 
@@ -110,7 +110,6 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
 
   return <div className="co-room">
     <aside className="co-room-chat co-box">
-      <Tabs requests={contacts.filter(c => c.state === "received").length} />
       <Chat key={room.id} space={room.id} userId={me.id} title="Чат комнаты" />
     </aside>
     <div className="co-middle">
@@ -172,12 +171,10 @@ export default function Room({ community }: { community: Community }) {
   }, [id, navigate, toast]);
   const { data, received, error, reload } = useResource<RoomDetails>("/spaces/" + id, "space/" + id);
   if (!data) return <div className="co-directory">
-    <Tabs />
     {error ? <Retry error={error} reload={reload} /> : <p>Открываем пространство…</p>}
     {error && <Link to={communityPath} className="co-text">Все пространства</Link>}
   </div>;
   if (!data.room.joined) return <div className="co-directory">
-    <Tabs />
     <h1>Вступление в пространство</h1>
     <RoomCard room={data.room} />
   </div>;

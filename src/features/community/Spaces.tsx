@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Globe2, LockKeyhole, Plus, Search, UsersRound } from "lucide-react";
-import { change, refresh, roomPath, useAction, useResource, type Community, type RoomInfo } from "./community";
-import { Modal, Retry, Tabs } from "./Shared";
+import { change, communityPath, refresh, roomPath, useAction, useResource, type RoomInfo } from "./community";
+import { Modal, Retry } from "./Shared";
 
 export function SpaceForm({ room, close }: { room?: RoomInfo; close: () => void }) {
   const { busy, run, error } = useAction(true);
@@ -83,53 +83,66 @@ export function RoomCard({ room }: { room: RoomInfo }) {
   </article>;
 }
 
-export default function Spaces({ community }: { community: Community }) {
-  const [creating, setCreating] = useState(false);
-  const [query, setQuery] = useState("");
-  const [offset, setOffset] = useState(0);
-  const catalog = useResource<RoomInfo[]>("/spaces?q=" + encodeURIComponent(query) + "&offset=" + offset, "community");
-  const joined = community.rooms.filter(room => room.joined);
-  const invites = community.rooms.filter(room => !room.joined);
-  const cards = (rooms: RoomInfo[]) => <div className="co-cards">
+function RoomCards({ rooms }: { rooms: RoomInfo[] }) {
+  return <div className="co-cards">
     {rooms.map(room => <RoomCard key={room.id} room={room} />)}
   </div>;
+}
 
-  return <div className="co-directory">
-    <Tabs requests={community.contacts.filter(c => c.state === "received").length} />
-    <div className="co-between">
-      <h1>Коворкинг</h1>
-      <button className="co-btn primary" onClick={() => setCreating(true)}><Plus size={18} />Создать пространство</button>
-    </div>
-    {invites.length > 0 && <section><h2>Приглашения <span className="co-count">{invites.length}</span></h2>{cards(invites)}</section>}
+function MySpaces({ rooms }: { rooms: RoomInfo[] }) {
+  const joined = rooms.filter(room => room.joined);
+  const invites = rooms.filter(room => !room.joined);
+  return <>
+    {invites.length > 0 && <section><h2>Приглашения</h2><RoomCards rooms={invites} /></section>}
     <section>
-      <h2>Мои пространства</h2>
-      {joined.length ? cards(joined) : <div className="co-empty">
+      {invites.length > 0 && joined.length > 0 && <h2>Вы участвуете</h2>}
+      {joined.length ? <RoomCards rooms={joined} /> : <div className="co-empty">
         <UsersRound size={34} strokeWidth={1.6} />
         <div><strong>Соберите свою учебную группу</strong>
-          <p>Создайте пространство для друзей или вступите в открытое из каталога.</p>
+          <p>Создайте пространство для друзей или <Link className="co-text" to={communityPath}>найдите открытое</Link>.</p>
         </div>
       </div>}
     </section>
-    <section>
-      <h2>Каталог открытых пространств</h2>
-      <form className="co-search" onSubmit={event => {
-        event.preventDefault();
-        setOffset(0);
-        const value = String(new FormData(event.currentTarget).get("search") ?? "").trim();
-        if (value === query && !offset) void catalog.reload();
-        setQuery(value);
-      }}>
-        <input className="co-field" name="search" type="search" maxLength={200} aria-label="Поиск пространств" placeholder="Название или учебная цель" />
-        <button className="co-btn" type="submit"><Search size={16} />Найти</button>
-      </form>
+  </>;
+}
+
+function Catalog() {
+  const [query, setQuery] = useState("");
+  const [offset, setOffset] = useState(0);
+  const catalog = useResource<RoomInfo[]>("/spaces?q=" + encodeURIComponent(query) + "&offset=" + offset, "community");
+  return <>
+    <form className="co-search co-catalog-search" role="search" onSubmit={event => {
+      event.preventDefault();
+      setOffset(0);
+      const value = String(new FormData(event.currentTarget).get("search") ?? "").trim();
+      if (value === query && !offset) void catalog.reload();
+      setQuery(value);
+    }}>
+      <input className="co-field" name="search" type="search" maxLength={200} aria-label="Поиск пространств" placeholder="Название или учебная цель" />
+      <button className="co-btn" type="submit"><Search size={16} />Найти</button>
+    </form>
+    <section aria-live="polite">
+      <h2>Открытые пространства</h2>
       {catalog.error && <Retry error={catalog.error} reload={catalog.reload} />}
-      {catalog.data && (catalog.data.length ? cards(catalog.data) :
+      {!catalog.data && !catalog.error && <p className="co-muted">Ищем пространства…</p>}
+      {catalog.data && (catalog.data.length ? <RoomCards rooms={catalog.data} /> :
         <p className="co-muted">{query || offset ? "Пространства не найдены" : "Открытых пространств пока нет"}</p>)}
       <div className="co-actions">
         {offset > 0 && <button className="co-btn" onClick={() => setOffset(offset - 30)}>Назад</button>}
         {catalog.data?.length === 30 && <button className="co-btn" onClick={() => setOffset(offset + 30)}>Далее</button>}
       </div>
     </section>
+  </>;
+}
+
+export default function Spaces({ rooms }: { rooms?: RoomInfo[] }) {
+  const [creating, setCreating] = useState(false);
+  return <div className="co-directory">
+    <div className="co-between">
+      <h1>{rooms ? "Мои пространства" : "Коворкинг"}</h1>
+      <button className="co-btn primary" aria-label="Создать пространство" onClick={() => setCreating(true)}><Plus size={18} />Создать</button>
+    </div>
+    {rooms ? <MySpaces rooms={rooms} /> : <Catalog />}
     {creating && <SpaceForm close={() => setCreating(false)} />}
   </div>;
 }

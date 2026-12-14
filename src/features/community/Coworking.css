@@ -87,15 +87,30 @@
 .co-form fieldset label { font-weight: 400; padding: 5px 0; }
 .co input { accent-color: var(--color-olive-dark); }
 
-.co-tabs { display: flex; align-items: stretch; gap: 10px; border-bottom: var(--line); }
-.co-tabs a { text-align: center; padding: 12px 8px; font-size: 15px; font-weight: 650; color: var(--ink-soft); border-bottom: 3px solid transparent; }
+.co-tabs { display: flex; gap: 10px; max-width: 1080px; margin: 0 auto 24px; border-bottom: var(--line); }
+.co:has(.co-room) .co-tabs { max-width: none; }
+.co:has(.co-direct) .co-tabs { max-width: 1180px; }
+.co-tabs a {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 12px 8px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink-soft);
+  border-bottom: 3px solid transparent;
+}
 .co-tabs a[aria-current] { color: var(--color-text); border-color: var(--color-accent); }
 .co-tabs a:hover { background: var(--color-surface-muted); }
 .co-directory { max-width: 1100px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin: 0 auto; padding: 0 10px 24px; }
 .co-directory > section > h2 { margin-bottom: 15px; }
 .co-search { margin: 10px 0 16px; }
+.co-catalog-search { margin: 0; }
+.co-catalog-search .co-field { padding: 13px 18px; border-radius: 24px; }
+.co-catalog-search .co-btn { padding: 13px 20px; border-radius: 24px; }
 .co-search:last-child { margin-bottom: 0; }
-.co-search .co-btn { min-height: 42px; }
+.co-search .co-btn { min-height: 42px; flex-shrink: 0; white-space: nowrap; }
 .co-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 15px; margin-bottom: 10px; }
 .co-room-card { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .co-room-card .co-between { width: 100%; }
@@ -132,17 +147,14 @@
 .co-contact.current { background: var(--color-accent-soft); }
 .co-direct { display: grid; grid-template-columns: minmax(245px, 25%) minmax(0, 1fr); gap: 18px; max-width: 1180px; margin: auto; }
 .co-direct aside h2 { margin: 16px 0; }
-.co-direct .co-tabs { margin-bottom: 16px; }
-.co-direct > .co-box { height: calc(100dvh - 60px); min-height: 480px; overflow: auto; }
+.co-direct > .co-box { height: calc(100dvh - 130px); min-height: 480px; overflow: auto; }
 .co-room {
   display: grid;
   grid-template-columns: clamp(248px, 16vw, 325px) minmax(0, 1fr) clamp(335px, 23vw, 440px);
   gap: clamp(14px, 1.25vw, 24px);
   align-items: start;
 }
-.co-room-chat { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 18px; padding: 12px 14px 14px; height: calc(100dvh - 44px); min-height: 440px; }
-.co-room-chat .co-tabs { justify-content: space-between; gap: 3px; }
-.co-room-chat .co-tabs a { font-size: 14px; padding: 10px 4px; }
+.co-room-chat { display: flex; flex-direction: column; position: sticky; top: 18px; padding: 14px; height: calc(100dvh - 130px); min-height: 440px; }
 .co-chat { display: flex; min-height: 0; height: 100%; flex-direction: column; gap: 12px; }
 .co-feed { flex: 1; overflow-y: auto; overflow-anchor: none; padding: 4px 4px 12px 0; scrollbar-width: thin; }
 .co-message { display: flex; gap: 8px; margin: 16px 0; }
@@ -236,6 +248,10 @@
   .co-fire .campfire-scene { height: 105px; }
 }
 @media (max-width: 780px) {
+  .co-tabs { gap: 2px; margin-bottom: 18px; }
+  .co-tabs a { padding: 10px 5px; font-size: 13px; overflow-wrap: normal; }
+  .co-tabs .co-count { padding: 2px 6px; margin-left: 3px; }
+  .co-catalog-search .co-btn { padding-inline: 12px; }
   .co-room, .co-direct { grid-template-columns: minmax(0, 1fr); }
   .co-room-chat { grid-row: auto; position: static; height: 420px; min-height: 0; }
   .co-middle { grid-row: 1; }
@@ -263,6 +279,8 @@
   .co-timer .focus-inputs input { width: 60px; padding: 10px 5px; }
 }
 @media (max-width: 375px) {
+  .co-tabs a { padding-inline: 3px; font-size: 12px; }
+  .co-catalog-search .co-field { padding-inline: 12px; }
   .co-members { grid-template-columns: minmax(0, 1fr); }
   .co-widgets { grid-template-columns: 36fr 64fr; }
   .co-widgets .co-fire { padding: 8px; }
