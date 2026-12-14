@@ -1,102 +1,52 @@
-// Таймер фокуса считается от времени старта, а не по тикам (п. 2.2):
-// так он не сбивается, если вкладка свёрнута или браузер «уснул».
+import type { FinishFocusRequest, FocusSession } from "../../types/focus";
 
-//что храним о запущенном таймере (в localStorage, чтобы пережить перезагрузку)
-export interface RunningTimer {
-  sessionId: number;
-  plannedSeconds: number;
-  //время старта, мс
-  startedAt: number;
-  //сколько всего длились закончившиеся паузы, мс
-  pausedMs: number;
-  //когда началась текущая пауза; null — таймер идёт
-  pausedAt: number | null;
+import { USE_LOCAL_DATA } from "../../services/apiMode";
+import type { FocusSummary } from "./FocusContext";
+
+export function getFocusedMs(session: FocusSession, serverNow: number): number {
+  const runningMs = session.runningSince ? Math.max(0, serverNow - Date.parse(session.runningSince)) : 0;
+  return Math.min(session.plannedSeconds * 1000, session.focusedMs + runningMs);
 }
 
-export const FOCUS_STORAGE_KEY = "studyhub-focus";
-
-//сколько миллисекунд таймер реально отсчитал (без пауз)
-export function getFocusedMs(timer: RunningTimer, now = Date.now()): number {
-  const currentPause = timer.pausedAt ? now - timer.pausedAt : 0;
-  return Math.max(0, now - timer.startedAt - timer.pausedMs - currentPause);
-}
-
-export function getRemainingMs(timer: RunningTimer, now = Date.now()): number {
-  return Math.max(0, timer.plannedSeconds * 1000 - getFocusedMs(timer, now));
-}
-
-//18:42 или 1:05:00
 export function formatClock(ms: number): string {
   const totalSeconds = Math.ceil(ms / 1000);
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
-
   const mm = String(minutes).padStart(2, "0");
   const ss = String(seconds).padStart(2, "0");
-
   return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-//«1 ч 15 мин», «25 мин», «меньше минуты»
 export function formatDuration(seconds: number): string {
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-
-  if (minutes === 0) return "меньше минуты";
-  if (hours === 0) return `${minutes} мин`;
-  return rest === 0 ? `${hours} ч` : `${hours} ч ${rest} мин`;
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = seconds % 60;
+  return [hours && `${hours} ч`, minutes && `${minutes} мин`, rest && `${rest} с`].filter(Boolean).join(" ") || "0 с";
 }
 
-export function readTimer(): RunningTimer | null {
+interface PendingFinish extends FinishFocusRequest {
+  sessionId: number;
+  summary?: FocusSummary;
+}
+
+const pendingPrefix = USE_LOCAL_DATA ? "studyhub-local-focus-pending" : "studyhub-focus-pending";
+const pendingKey = (userId: number) => `${pendingPrefix}:${userId}`;
+
+export function readPending(userId: number): PendingFinish | null {
   try {
-    const saved = localStorage.getItem(FOCUS_STORAGE_KEY);
-    return saved ? (JSON.parse(saved) as RunningTimer) : null;
+    return JSON.parse(localStorage.getItem(pendingKey(userId)) ?? "null") as PendingFinish | null;
   } catch {
     return null;
   }
 }
 
-export function writeTimer(timer: RunningTimer | null) {
+export function writePending(userId: number, item: PendingFinish | null): boolean {
   try {
-    if (timer) {
-      localStorage.setItem(FOCUS_STORAGE_KEY, JSON.stringify(timer));
-    } else {
-      localStorage.removeItem(FOCUS_STORAGE_KEY);
-    }
+    if (item) localStorage.setItem(pendingKey(userId), JSON.stringify(item));
+    else localStorage.removeItem(pendingKey(userId));
+    return true;
   } catch {
-    //хранилище недоступно — таймер просто не переживёт перезагрузку
-  }
-}
-
-// ---------- завершения, которые не удалось отправить ----------
-
-//если сервер не ответил на «сессия завершена», запоминаем и отправим при следующем подключении
-export interface PendingFinish {
-  sessionId: number;
-  status: "completed" | "interrupted";
-  focusedSeconds: number;
-}
-
-const PENDING_KEY = "studyhub-focus-pending";
-
-export function readPending(): PendingFinish[] {
-  try {
-    return JSON.parse(localStorage.getItem(PENDING_KEY) ?? "[]") as PendingFinish[];
-  } catch {
-    return [];
-  }
-}
-
-export function writePending(items: PendingFinish[]) {
-  try {
-    if (items.length > 0) {
-      localStorage.setItem(PENDING_KEY, JSON.stringify(items));
-    } else {
-      localStorage.removeItem(PENDING_KEY);
-    }
-  } catch {
-    //некуда сохранить — ничего не поделать
+    return false;
   }
 }

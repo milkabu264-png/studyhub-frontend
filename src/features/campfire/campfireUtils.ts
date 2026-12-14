@@ -2,11 +2,9 @@ import type { Campfire, CampfireState } from "../../types/campfire";
 import {
   BURN_LOGS_PER_HOUR,
   CAMPFIRE_THRESHOLDS,
-  MAX_LOGS,
 } from "../../types/campfire";
 
 // Правила костра (п. 1.6) — чистые функции без React.
-// Ими пользуется и экран (сколько брёвен сейчас), и mock-сервер (подкинуть брёвна).
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -50,30 +48,8 @@ export function getMinutesToNextBurn(campfire: Campfire, now = new Date()): numb
   }
 
   const elapsed = now.getTime() - new Date(campfire.updatedAt).getTime();
-  const sinceLastBurn = elapsed % HOUR_MS;
+  const sinceLastBurn = Math.max(0, elapsed) % HOUR_MS;
 
   return Math.ceil((HOUR_MS - sinceLastBurn) / 60_000);
 }
 
-//подкинуть брёвна: не больше 100, лишние не добавляются.
-//Возвращает новый костёр и сколько брёвен реально добавилось.
-export function addLogs(
-  campfire: Campfire,
-  amount: number,
-  now = new Date(),
-): { campfire: Campfire; added: number } {
-  const current = getCurrentLogs(campfire, now);
-  const next = Math.min(MAX_LOGS, current + amount);
-
-  //начатый час сгорания не теряем: отсчёт продолжается с последнего сгоревшего бревна
-  const burnedHours = getBurnedLogs(campfire, now) / BURN_LOGS_PER_HOUR;
-  const updatedAt =
-    current === 0
-      ? now
-      : new Date(new Date(campfire.updatedAt).getTime() + burnedHours * HOUR_MS);
-
-  return {
-    campfire: { logs: next, updatedAt: updatedAt.toISOString() },
-    added: next - current,
-  };
-}

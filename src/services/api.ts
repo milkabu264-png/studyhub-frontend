@@ -1,34 +1,21 @@
 import type { ApiError } from "../types/api";
+import { ApiRequestError } from "./apiError";
+import { USE_LOCAL_DATA } from "./apiMode";
 
-const API_URL = import.meta.env.VITE_API_URL;
+export { ApiRequestError } from "./apiError";
 
-//пока backend не готов, frontend работает на моках из src/mocks
-//(VITE_USE_MOCKS=true в .env). Когда backend запущен — ставим false.
-export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === "true";
-
-//ошибка запроса: помимо текста хранит HTTP-статус,
-//чтобы отличать «неверные данные» (400, 409) от «нет входа» (401) и сбоя сервера (500).
-//status = 0 — сервер вообще не ответил.
-export class ApiRequestError extends Error {
-  readonly status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
-    this.name = "ApiRequestError";
-    this.status = status;
-  }
-}
+export const API_URL = import.meta.env.VITE_API_URL ?? "/api";
 
 // ---------- токен сессии ----------
 
-const TOKEN_KEY = "studyhub-token";
+const TOKEN_KEY = USE_LOCAL_DATA ? "studyhub-local-token" : "studyhub-token";
 
 //событие «сессия закончилась» — его слушает AuthProvider и переводит на страницу входа
 export const SESSION_EXPIRED_EVENT = "studyhub:session-expired";
 
 export function getToken(): string | null {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    return (USE_LOCAL_DATA ? sessionStorage : localStorage).getItem(TOKEN_KEY);
   } catch {
     return null;
   }
@@ -37,9 +24,9 @@ export function getToken(): string | null {
 export function setToken(token: string | null) {
   try {
     if (token) {
-      localStorage.setItem(TOKEN_KEY, token);
+      (USE_LOCAL_DATA ? sessionStorage : localStorage).setItem(TOKEN_KEY, token);
     } else {
-      localStorage.removeItem(TOKEN_KEY);
+      (USE_LOCAL_DATA ? sessionStorage : localStorage).removeItem(TOKEN_KEY);
     }
   } catch {
     //хранилище недоступно — токен проживёт до перезагрузки страницы
@@ -59,6 +46,16 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const token = getToken();
 
+  if (USE_LOCAL_DATA) {
+    const { localRequest } = await import("./local");
+    try {
+      return await localRequest(path, options.method ?? "GET", options.body, token) as T;
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 401 && token && getToken() === token) notifySessionExpired();
+      throw error;
+    }
+  }
+
   let response: Response;
 
   try {
@@ -66,7 +63,8 @@ export async function apiRequest<T>(
       ...options,
 
       headers: {
-        "Content-Type": "application/json",
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        "X-StudyHub-Time-Zone": Intl.DateTimeFormat().resolvedOptions().timeZone,
         //все запросы, кроме входа и регистрации, требуют токен (п. 2.5)
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...options.headers,
@@ -94,18 +92,19 @@ export async function apiRequest<T>(
     }
 
     //токен недействителен или истёк — выходим на страницу входа
-    if (response.status === 401 && token) {
+    if (response.status === 401 && token && getToken() === token) {
       notifySessionExpired();
     }
 
     throw new ApiRequestError(response.status, message);
   }
 
-  if (response.status === 204) {
+  if (response.status === 204 || response.headers.get("content-length") === "0") {
     return undefined as T;
   } //сервер ответил успешно, но без контента (тело ответа пустое)
 
-  return response.json() as Promise<T>;
+  const content = await response.text();
+  return content ? JSON.parse(content) as T : undefined as T;
 }
 
 //Текст ошибки для пользователя.

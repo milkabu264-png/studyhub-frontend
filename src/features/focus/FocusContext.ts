@@ -4,21 +4,31 @@ import { createContext } from "react";
 export type FocusPhase = | "idle" | "running" | "paused" | "finished";
 
 export interface FocusSummary {
+  sessionId: number;
   status: "completed" | "interrupted";
   focusedSeconds: number;
   plannedSeconds: number;
 }
 
+export type FocusSaveStatus = "saving" | "pending" | "saved" | "failed";
+
 export interface FocusController {
   phase: FocusPhase;
+  spaceId: string | null;
   remainingMs: number;
+  busy: boolean;
+  canStart: boolean;
+  restoreError: string | null;
   plannedSeconds: number;
   summary: FocusSummary | null;
+  saveStatus: FocusSaveStatus | null;
+  saveError: string | null;
   error: string | null;
   //звук окончания заблокирован браузером — показываем подсказку
   soundBlocked: boolean;
 
-  start: (seconds: number) => Promise<boolean>;
+  start: (seconds: number, spaceId?: string) => Promise<boolean>;
+  retryActive: () => void;
   pause: () => void;
   resume: () => void;
   stop: () => Promise<void>;

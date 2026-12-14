@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import * as authApi from "../../services/authApi";
 import { ApiRequestError, SESSION_EXPIRED_EVENT, getToken, setToken } from "../../services/api";
 import { AuthContext } from "./AuthContext";
-import { writeTimer } from "../focus/focusUtils";
+import { writePending } from "../focus/focusUtils";
 import type { AuthStatus } from "./AuthContext";
 
 import type {
@@ -74,7 +74,6 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function signOut() {
-    writeTimer(null);
     setToken(null);
     setUser(null);
     setStatus("guest");
@@ -112,6 +111,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   async function deleteAccount(password: string) {
     await authApi.deleteAccount({ password });
+    if (user) writePending(user.id, null);
     signOut();
   }
 

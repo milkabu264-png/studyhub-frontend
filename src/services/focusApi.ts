@@ -1,48 +1,58 @@
-import { USE_MOCKS, apiRequest } from "./api";
-import { mockFocus } from "../mocks/mockServer";
+import { ApiRequestError, apiRequest } from "./api";
+import type { FinishFocusRequest, FocusHistoryEntry, FocusSession } from "../types/focus";
 
-import type {
-  FinishFocusRequest,
-  FocusSession,
-  StartFocusRequest,
-} from "../types/focus.ts";
+const SESSIONS = "/focus/sessions";
 
-//все сессии пользователя — для статистики (время фокуса за период)
-export function getFocusSessions() {
-  if (USE_MOCKS) return mockFocus.getAll();
-
-  return apiRequest<FocusSession[]>(
-    "/focus/sessions",
-  );
+export async function getFocusSessions(): Promise<FocusHistoryEntry[]> {
+  const history = await apiRequest<unknown>(SESSIONS);
+  if (!Array.isArray(history) || history.some((item) => !item || typeof item !== "object")) {
+    throw new ApiRequestError(502, "Данные фокуса недоступны");
+  }
+  return history;
 }
 
-//начать сессию; если уже идёт другая — сервер отвечает 409
-export function startFocusSession(
-  data: StartFocusRequest,
-) {
-  if (USE_MOCKS) return mockFocus.start(data);
-
-  return apiRequest<FocusSession>(
-    "/focus/sessions",
-    {
-      method: "POST",
-      body: JSON.stringify(data),
-    },
-  );
+function checkTimer(session: FocusSession | null | undefined): FocusSession {
+  if (!session || !Number.isInteger(session.id) || !Number.isInteger(session.plannedSeconds) || session.plannedSeconds < 1
+    || !Number.isFinite(session.focusedMs) || session.focusedMs < 0 || session.focusedMs > session.plannedSeconds * 1000
+    || !Number.isFinite(Date.parse(session.startedAt)) || !Number.isFinite(Date.parse(session.serverTime))
+    || (session.runningSince !== null && !Number.isFinite(Date.parse(session.runningSince)))
+    || (session.status !== "active" && session.status !== "completed" && session.status !== "interrupted")) {
+    throw new ApiRequestError(502, "Сервер не вернул данные таймера");
+  }
+  return session;
 }
 
-//завершить сессию: время вышло (completed) или нажали «Стоп» (interrupted)
-export function finishFocusSession(
-  id: number,
-  data: FinishFocusRequest,
-) {
-  if (USE_MOCKS) return mockFocus.finish(id, data);
+export async function getActiveFocusSession() {
+  const session = await apiRequest<FocusSession | null | undefined>(`${SESSIONS}/active`);
+  if (session == null) return undefined;
+  if (checkTimer(session).status !== "active") throw new ApiRequestError(502, "Сервер не вернул активную сессию");
+  return session;
+}
 
-  return apiRequest<FocusSession>(
-    `/focus/sessions/${id}/finish`,
-    {
-      method: "POST",
-      body: JSON.stringify(data),
-    },
-  );
+export async function startFocusSession(plannedSeconds: number, spaceId?: string) {
+  const session = checkTimer(await apiRequest<FocusSession>(SESSIONS, {
+    method: "POST",
+    body: JSON.stringify({ plannedSeconds, spaceId }),
+  }));
+  if (session.status !== "active" || session.runningSince === null) throw new ApiRequestError(502, "Сервер не подтвердил запуск таймера");
+  return session;
+}
+
+export async function setFocusPaused(id: number, paused: boolean) {
+  const session = checkTimer(await apiRequest<FocusSession>(`${SESSIONS}/${id}/${paused ? "pause" : "resume"}`, { method: "POST" }));
+  if (session.id !== id || (session.status === "active" && (session.runningSince === null) !== paused)) {
+    throw new ApiRequestError(502, "Сервер не подтвердил изменение таймера");
+  }
+  return session;
+}
+
+export async function finishFocusSession(id: number, input: FinishFocusRequest) {
+  const session = checkTimer(await apiRequest<FocusSession>(`${SESSIONS}/${id}/finish`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  }));
+  if (session.id !== id || session.status === "active" || !Number.isFinite(Date.parse(session.endedAt ?? ""))) {
+    throw new ApiRequestError(502, "Сервер не подтвердил сохранение сессии");
+  }
+  return session;
 }

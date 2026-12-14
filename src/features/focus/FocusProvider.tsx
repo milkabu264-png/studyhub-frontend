@@ -1,197 +1,293 @@
-import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
-
-import { finishFocusSession, startFocusSession } from "../../services/focusApi";
-import { getErrorMessage } from "../../services/api";
-import { FOCUS_MAX_SECONDS, FOCUS_MIN_SECONDS } from "../../types/focus";
-import { FocusContext } from "./FocusContext";
-import type { FocusPhase, FocusSummary } from "./FocusContext";
-import {
-  getFocusedMs,
-  getRemainingMs,
-  readPending,
-  readTimer,
-  writePending,
-  writeTimer,
-} from "./focusUtils";
-import type { PendingFinish, RunningTimer } from "./focusUtils";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import useAuth from "../auth/useAuth";
+import useToast from "../../components/Toast/useToast";
+import { finishFocusSession, getActiveFocusSession, setFocusPaused, startFocusSession } from "../../services/focusApi";
+import { ApiRequestError, getErrorMessage, getToken } from "../../services/api";
+import { FOCUS_MAX_SECONDS, FOCUS_MIN_SECONDS, type FocusEndStatus, type FocusSession } from "../../types/focus";
+import { FocusContext, type FocusSaveStatus, type FocusSummary } from "./FocusContext";
+import { getFocusedMs, readPending, writePending } from "./focusUtils";
 import { playChime, unlockSound } from "./sound";
 
-// CONTROLLER фокуса (C в MVC), п. 1.3.
-//
-// Таймер живёт на уровне всего приложения (в AppLayout): можно уйти в блокнот —
-// отсчёт продолжится, а когда время выйдет, прозвучит сигнал.
-
-//как часто обновляем цифры на экране; сам отсчёт от этого не зависит
 const TICK_MS = 250;
 
+function sessionSummary(session: FocusSession): FocusSummary {
+  return {
+    sessionId: session.id,
+    status: session.status === "completed" ? "completed" : "interrupted",
+    plannedSeconds: session.plannedSeconds,
+    focusedSeconds: Math.floor(session.focusedMs / 1000),
+  };
+}
+
+function canRetry(error: unknown): boolean {
+  return !(error instanceof ApiRequestError) || error.status === 0 || error.status >= 500
+    || [401, 408, 429].includes(error.status) || error.message === "Время ещё не вышло";
+}
+
 export default function FocusProvider({ children }: { children: ReactNode }) {
-  const [timer, setTimer] = useState<RunningTimer | null>(() => readTimer());
-  const [summary, setSummary] = useState<FocusSummary | null>(null);
+  const userId = useAuth().user!.id;
+  const showToast = useToast();
+  const [session, setSession] = useState<FocusSession | null>(null);
+  const [availability, setAvailability] = useState<"checking" | "ready" | "unavailable">("checking");
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [restoredPending] = useState(() => readPending(userId));
+  const [summary, setSummary] = useState<FocusSummary | null>(restoredPending?.summary ?? null);
+  const [saveStatus, setSaveStatus] = useState<FocusSaveStatus | null>(restoredPending ? "pending" : null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [soundBlocked, setSoundBlocked] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(Date.now);
+  const [timeOffset, setTimeOffset] = useState(0);
+  const mutating = useRef(false);
+  const syncInFlight = useRef<Promise<boolean> | null>(null);
+  const restoreInFlight = useRef<Promise<{ active: FocusSession | undefined } | null> | null>(null);
+  const pendingInMemory = useRef(restoredPending);
 
-  //защита от двойного завершения (тик и кнопка «Стоп» в одну и ту же секунду)
-  const finishingRef = useRef(false);
-
-  function saveTimer(next: RunningTimer | null) {
-    setTimer(next);
-    writeTimer(next);
-  }
-
-  //отправить завершение сессии; если сервер не ответил — отправим при следующем подключении
-  async function sendFinish(item: PendingFinish): Promise<boolean> {
-    try {
-      await finishFocusSession(item.sessionId, {
-        status: item.status,
-        focusedSeconds: item.focusedSeconds,
-      });
+  const syncPending = useCallback(async () => {
+    if (syncInFlight.current) return syncInFlight.current;
+    const pending = pendingInMemory.current ?? readPending(userId);
+    if (!pending) return true;
+    const token = getToken();
+    const request = (async () => {
+      let saved: FocusSession;
+      try {
+        saved = await finishFocusSession(pending.sessionId, { status: pending.status, endedAt: pending.endedAt });
+      } catch (e) {
+        if (getToken() !== token) return false;
+        if (canRetry(e)) {
+          setSaveStatus("pending");
+          return false;
+        }
+        pendingInMemory.current = null;
+        if (readPending(userId)?.sessionId === pending.sessionId) writePending(userId, null);
+        setSaveStatus("failed");
+        setSaveError(getErrorMessage(e, "Не удалось сохранить сессию"));
+        return true;
+      }
+      if (getToken() !== token) return false;
+      pendingInMemory.current = null;
+      if (readPending(userId)?.sessionId === pending.sessionId) writePending(userId, null);
+      setSummary((current) => current?.sessionId === saved.id ? sessionSummary(saved) : current);
+      setSaveStatus("saved");
+      setSaveError(null);
+      window.dispatchEvent(new Event("studyhub:focus-saved"));
       return true;
-    } catch {
-      return false;
+    })();
+    syncInFlight.current = request;
+    try {
+      return await request;
+    } finally {
+      syncInFlight.current = null;
     }
-  }
+  }, [userId]);
 
-  async function finish(status: "completed" | "interrupted") {
-    if (!timer || finishingRef.current) {
-      return;
-    }
-
-    finishingRef.current = true;
-
-    const focusedSeconds =
-      status === "completed"
-        ? timer.plannedSeconds
-        : Math.floor(getFocusedMs(timer) / 1000);
-
-    saveTimer(null);
-    setSummary({ status, focusedSeconds, plannedSeconds: timer.plannedSeconds });
-
-    if (status === "completed") {
-      setSoundBlocked(!(await playChime()));
-    }
-
-    const item = { sessionId: timer.sessionId, status, focusedSeconds };
-
-    if (!(await sendFinish(item))) {
-      writePending([...readPending(), item]);
-    }
-
-    finishingRef.current = false;
-  }
-
-  //при запуске отправляем завершения, которые не дошли до сервера в прошлый раз
-  useEffect(() => {
-    const pending = readPending();
-
-    if (pending.length === 0) {
-      return;
-    }
-
-    void Promise.all(pending.map(sendFinish)).then((results) => {
-      writePending(pending.filter((_, index) => !results[index]));
-    });
+  const applyActive = useCallback((next: FocusSession | undefined) => {
+    if (next) setTimeOffset(Date.parse(next.serverTime) - Date.now());
+    setNow(Date.now());
+    setSession(next ?? null);
   }, []);
 
-  //пока таймер идёт — обновляем экран
-  useEffect(() => {
-    if (!timer || timer.pausedAt) {
-      return;
+  const restoreActive = useCallback(async () => {
+    if (restoreInFlight.current) return restoreInFlight.current;
+    const token = getToken();
+    const request = (async () => {
+      if (!(await syncPending()) || getToken() !== token) {
+        if (getToken() === token) {
+          setAvailability("unavailable");
+          setRestoreError("Дождитесь сохранения предыдущей сессии");
+        }
+        return null;
+      }
+      try {
+        const active = await getActiveFocusSession();
+        if (getToken() !== token) return null;
+        applyActive(active);
+        setAvailability("ready");
+        setRestoreError(null);
+        return { active };
+      } catch (e) {
+        if (getToken() === token) {
+          setAvailability("unavailable");
+          setRestoreError(e instanceof ApiRequestError && [404, 405, 501].includes(e.status)
+            ? "Подключённый API не поддерживает восстановление таймера."
+            : "Не удалось проверить активную сессию.");
+        }
+        return null;
+      }
+    })();
+    restoreInFlight.current = request;
+    try {
+      return await request;
+    } finally {
+      restoreInFlight.current = null;
     }
+  }, [applyActive, syncPending]);
 
-    const interval = window.setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => window.clearInterval(interval);
-  }, [timer]);
+  function retryActive() {
+    if (mutating.current) return;
+    setAvailability("checking");
+    setError(null);
+    void restoreActive();
+  }
 
-  const remainingMs = timer ? getRemainingMs(timer, now) : 0;
-
-  //время вышло (в том числе пока вкладка была закрыта)
   useEffect(() => {
-    if (timer && !timer.pausedAt && getRemainingMs(timer) <= 0) {
-      void finish("completed");
-    }
-  });
+    const token = getToken();
+    void restoreActive();
+    const retry = () => { if (getToken() === token) void syncPending(); };
+    const checkMembership = () => {
+      if (!mutating.current && getToken() === token) void restoreActive();
+    };
+    window.addEventListener("studyhub:sync-focus", checkMembership);
+    window.addEventListener("online", retry);
+    const retryInterval = window.setInterval(retry, 5000);
+    return () => {
+      window.removeEventListener("studyhub:sync-focus", checkMembership);
+      window.removeEventListener("online", retry);
+      window.clearInterval(retryInterval);
+    };
+  }, [restoreActive, syncPending]);
 
-  async function start(seconds: number): Promise<boolean> {
-    if (timer) {
+  useEffect(() => {
+    if (saveStatus === "saved" && availability === "unavailable") void restoreActive();
+  }, [availability, restoreActive, saveStatus]);
+
+  const running = Boolean(session?.runningSince);
+  useEffect(() => {
+    if (!running) return;
+    const refresh = () => setNow(Date.now());
+    const tick = window.setInterval(refresh, TICK_MS);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(tick);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [running]);
+
+  const showSummary = useCallback((result: FocusSummary) => {
+    setSession(null);
+    setSummary(result);
+    setError(null);
+    if (result.status === "completed") {
+      showToast("Время вышло", "info");
+      void playChime().then((played) => setSoundBlocked(!played), () => setSoundBlocked(true));
+    }
+  }, [showToast]);
+
+  const finish = useCallback(async (requestedStatus: FocusEndStatus) => {
+    if (!session || mutating.current) return;
+    mutating.current = true;
+    const serverNow = Date.now() + timeOffset;
+    const focusedMs = getFocusedMs(session, serverNow);
+    const status = focusedMs >= session.plannedSeconds * 1000 ? "completed" : requestedStatus;
+    const result = { sessionId: session.id, status, plannedSeconds: session.plannedSeconds, focusedSeconds: Math.floor(focusedMs / 1000) };
+    const pending = { sessionId: session.id, status, endedAt: new Date(serverNow).toISOString(), summary: result };
+    pendingInMemory.current = pending;
+    writePending(userId, pending);
+    setSaveStatus("saving");
+    setSaveError(null);
+    showSummary(result);
+    mutating.current = false;
+    await syncPending();
+  }, [session, showSummary, syncPending, timeOffset, userId]);
+
+  const remainingMs = session ? session.plannedSeconds * 1000 - getFocusedMs(session, now + timeOffset) : 0;
+  useEffect(() => {
+    if (running && remainingMs === 0) void finish("completed");
+  }, [finish, remainingMs, running]);
+
+  async function start(seconds: number, spaceId?: string) {
+    if (availability !== "ready" || mutating.current) return false;
+    if (session) {
       setError("Сначала остановите текущий таймер");
       return false;
     }
-
-    if (!Number.isFinite(seconds) || seconds < FOCUS_MIN_SECONDS || seconds > FOCUS_MAX_SECONDS) {
+    if (!Number.isInteger(seconds) || seconds % 60 !== 0 || seconds < FOCUS_MIN_SECONDS || seconds > FOCUS_MAX_SECONDS) {
       setError("Укажите время от 1 минуты до 12 часов");
       return false;
     }
-
-    //разрешаем звук сейчас, пока есть нажатие пользователя
     unlockSound();
-    setError(null);
-    setSummary(null);
-    setSoundBlocked(false);
-
+    mutating.current = true;
+    setBusy(true);
     try {
-      const session = await startFocusSession({ plannedSeconds: seconds });
+      const current = await restoreActive();
+      if (!current) return false;
+      if (current.active) {
+        setError("Сначала остановите текущий таймер");
+        return false;
+      }
 
-      saveTimer({
-        sessionId: session.id,
-        plannedSeconds: seconds,
-        startedAt: Date.now(),
-        pausedMs: 0,
-        pausedAt: null,
-      });
-      setNow(Date.now());
-
+      try {
+        applyActive(await startFocusSession(seconds, spaceId));
+      } catch (e) {
+        // The server might have started the session before the response was lost or rejected.
+        const recovered = await restoreActive();
+        if (!recovered?.active) {
+          if (recovered) setError(getErrorMessage(e, "Не удалось запустить таймер. Попробуйте позже"));
+          return false;
+        }
+      }
+      setError(null);
+      setSummary(null);
+      setSaveStatus(null);
+      setSaveError(null);
+      setSoundBlocked(false);
       return true;
+    } finally {
+      mutating.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function togglePause(paused: boolean) {
+    if (!session || mutating.current || remainingMs === 0) return;
+    if (!paused) unlockSound();
+    mutating.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await setFocusPaused(session.id, paused);
+      if (next.status === "active") {
+        applyActive(next);
+      } else {
+        showSummary(sessionSummary(next));
+        setSaveStatus("saved");
+        setSaveError(null);
+        window.dispatchEvent(new Event("studyhub:focus-saved"));
+      }
     } catch (e) {
-      setError(getErrorMessage(e, "Не удалось запустить таймер. Попробуйте позже"));
-      return false;
+      setError(getErrorMessage(e, paused
+        ? "Не удалось поставить на паузу. Попробуйте ещё раз"
+        : "Не удалось продолжить таймер. Попробуйте ещё раз"));
+    } finally {
+      mutating.current = false;
+      setBusy(false);
     }
-  }
-
-  function pause() {
-    if (timer && !timer.pausedAt) {
-      saveTimer({ ...timer, pausedAt: Date.now() });
-    }
-  }
-
-  //время паузы не входит во время фокуса
-  function resume() {
-    if (timer?.pausedAt) {
-      const resumedAt = Date.now();
-      saveTimer({ ...timer, pausedMs: timer.pausedMs + (resumedAt - timer.pausedAt), pausedAt: null });
-      setNow(resumedAt);
-    }
-  }
-
-  let phase: FocusPhase = "idle";
-
-  if (timer) {
-    phase = timer.pausedAt ? "paused" : "running";
-  } else if (summary) {
-    phase = "finished";
   }
 
   return (
-    <FocusContext.Provider
-      value={{
-        phase,
-        remainingMs,
-        plannedSeconds: timer?.plannedSeconds ?? summary?.plannedSeconds ?? 0,
-        summary,
-        error,
-        soundBlocked,
-        start,
-        pause,
-        resume,
-        stop: () => finish("interrupted"),
-        dismissSummary: () => {
-          setSummary(null);
-          setSoundBlocked(false);
-        },
-        clearError: () => setError(null),
-      }}
-    >
+    <FocusContext.Provider value={{
+      phase: session ? running ? "running" : "paused" : summary ? "finished" : "idle",
+      spaceId: session?.spaceId ?? null,
+      remainingMs,
+      plannedSeconds: session?.plannedSeconds ?? summary?.plannedSeconds ?? 0,
+      busy: busy || availability === "checking",
+      canStart: availability === "ready" && saveStatus !== "saving" && saveStatus !== "pending",
+      restoreError: availability === "unavailable" ? restoreError : null,
+      retryActive,
+      summary, saveStatus, saveError, error, soundBlocked, start,
+      pause: () => void togglePause(true),
+      resume: () => void togglePause(false),
+      stop: () => finish("interrupted"),
+      dismissSummary: () => {
+        setSummary(null);
+        setSaveStatus((current) => current === "saving" || current === "pending" ? current : null);
+        setSoundBlocked(false);
+      },
+      clearError: () => setError(null),
+    }}>
       {children}
     </FocusContext.Provider>
   );

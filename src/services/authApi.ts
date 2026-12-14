@@ -1,5 +1,4 @@
-import { USE_MOCKS, apiRequest } from "./api";
-import { mockAuth } from "../mocks/mockServer";
+import { apiRequest } from "./api";
 
 import type {
   AuthResponse,
@@ -14,8 +13,6 @@ import type {
 export function register(
   data: RegisterRequest,
 ) {
-  if (USE_MOCKS) return mockAuth.register(data);
-
   return apiRequest<AuthResponse>(
     "/auth/register",
     {
@@ -28,8 +25,6 @@ export function register(
 export function login(
   data: LoginRequest,
 ) {
-  if (USE_MOCKS) return mockAuth.login(data);
-
   return apiRequest<AuthResponse>(
     "/auth/login",
     {
@@ -41,16 +36,12 @@ export function login(
 
 //кто вошёл — по сохранённому токену (при открытии приложения)
 export function getCurrentUser() {
-  if (USE_MOCKS) return mockAuth.me();
-
   return apiRequest<User>(
     "/auth/me",
   );
 }
 
 export function logout() {
-  if (USE_MOCKS) return mockAuth.logout();
-
   return apiRequest<void>(
     "/auth/logout",
     {
@@ -62,8 +53,6 @@ export function logout() {
 export function updateAccount(
   data: UpdateAccountRequest,
 ) {
-  if (USE_MOCKS) return mockAuth.updateAccount(data);
-
   return apiRequest<User>(
     "/account",
     {
@@ -76,8 +65,6 @@ export function updateAccount(
 export function changePassword(
   data: ChangePasswordRequest,
 ) {
-  if (USE_MOCKS) return mockAuth.changePassword(data.currentPassword, data.newPassword);
-
   return apiRequest<void>(
     "/account/password",
     {
@@ -90,8 +77,6 @@ export function changePassword(
 export function deleteAccount(
   data: DeleteAccountRequest,
 ) {
-  if (USE_MOCKS) return mockAuth.deleteAccount(data.password);
-
   return apiRequest<void>(
     "/account",
     {

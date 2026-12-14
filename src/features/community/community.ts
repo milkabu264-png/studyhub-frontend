@@ -1,0 +1,218 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { HubConnectionBuilder, HttpTransportType, LogLevel } from "@microsoft/signalr";
+import { API_URL, ApiRequestError, apiRequest, getErrorMessage, getToken } from "../../services/api";
+import useToast from "../../components/Toast/useToast";
+import { USE_LOCAL_DATA, LOCAL_DATA_KEY } from "../../services/apiMode";
+import type { LocalState } from "../../services/local/storage";
+
+export interface Person {
+  id: number;
+  nickname: string;
+}
+
+export interface Contact extends Person {
+  state: "sent" | "received" | "friend";
+}
+
+export interface RoomInfo {
+  id: string;
+  name: string;
+  goal: string;
+  closed: boolean;
+  memberCount: number;
+  adminId: number;
+  joined: boolean;
+  invitedBy: string | null;
+}
+
+export interface Community {
+  me: Person;
+  contacts: Contact[];
+  rooms: RoomInfo[];
+}
+
+export interface Participant extends Person {
+  plannedSeconds: number | null;
+  focusedMs: number | null;
+  runningSince: string | null;
+}
+
+export interface RoomDetails {
+  room: RoomInfo;
+  members: Participant[];
+  excluded: Person[];
+  invited: number[];
+  serverTime: string;
+}
+
+export interface Message {
+  id: number;
+  sender: number;
+  nickname: string;
+  body: string;
+  sentAt: string;
+}
+
+export const communityPath = "/coworking";
+export const friendsPath = communityPath + "/friends";
+export const roomPath = (id: string) => communityPath + "/rooms/" + id;
+
+export function get<T>(path: string) {
+  return apiRequest<T>("/community" + path);
+}
+
+export function change<T = void>(path: string, method = "POST", data?: object) {
+  return apiRequest<T>("/community" + path, { method, body: data && JSON.stringify(data) });
+}
+
+const refreshEvent = "studyhub:community";
+export function refresh(topic = "community") {
+  window.dispatchEvent(new CustomEvent(refreshEvent, { detail: topic }));
+}
+
+export function useConnection() {
+  const [connected, setConnected] = useState(USE_LOCAL_DATA);
+  useEffect(() => {
+    if (USE_LOCAL_DATA) {
+      const localChange = () => refresh("*");
+      function anotherTab(event: StorageEvent) {
+        if (event.key !== LOCAL_DATA_KEY) return;
+        const before = JSON.parse(event.oldValue ?? "null") as LocalState | null;
+        const after = JSON.parse(event.newValue ?? "null") as LocalState | null;
+        const id = before?.tokens[getToken() ?? ""]?.userId;
+        if (id) {
+          for (const room of before?.community?.rooms ?? []) {
+            if (room.members.includes(id) && !after?.community?.rooms.some(r => r.id === room.id && r.members.includes(id))) {
+              window.dispatchEvent(new Event("studyhub:membership-ended/" + room.id));
+            }
+          }
+        }
+        window.dispatchEvent(new Event("studyhub:sync-focus"));
+        localChange();
+      }
+      window.addEventListener("storage", anotherTab);
+      window.addEventListener("studyhub:local-write", localChange);
+      return () => {
+        window.removeEventListener("storage", anotherTab);
+        window.removeEventListener("studyhub:local-write", localChange);
+      };
+    }
+    let closed = false;
+    let restarting = false;
+    let retry: number;
+    const token = getToken();
+    const connection = new HubConnectionBuilder()
+      .withUrl(API_URL + "/live", {
+        // Keep the bearer token in the header, including behind the development proxy.
+        transport: HttpTransportType.LongPolling,
+        accessTokenFactory: () => token ?? "",
+      })
+      .configureLogging(LogLevel.Error)
+      .build();
+
+    function reconnect() {
+      if (closed) return;
+      restarting = true;
+      setConnected(false);
+      window.clearTimeout(retry);
+      retry = window.setTimeout(start, 5000);
+    }
+    function start() {
+      if (closed || token !== getToken()) return;
+      void connection.start().then(() => {
+        if (closed) return;
+        if (restarting) window.dispatchEvent(new Event("studyhub:sync-focus"));
+        setConnected(true);
+        refresh("*");
+      }, reconnect);
+    }
+    connection.on("Changed", (topic: string) => {
+      refresh(topic);
+      if (topic.startsWith("membership-ended/")) {
+        window.dispatchEvent(new Event("studyhub:sync-focus"));
+        window.dispatchEvent(new Event("studyhub:" + topic));
+        refresh("community");
+      }
+    });
+    connection.onclose(reconnect);
+    retry = window.setTimeout(start, 0);
+    const fallback = window.setInterval(() => {
+      if (!document.hidden) refresh("*");
+    }, 30000);
+    const onVisible = () => { if (!document.hidden) refresh("*"); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      closed = true;
+      window.clearTimeout(retry);
+      window.clearInterval(fallback);
+      document.removeEventListener("visibilitychange", onVisible);
+      void connection.stop();
+    };
+  }, []);
+  return connected;
+}
+
+// Ignore responses for an earlier room, search or dialog after the user switches context.
+export function useResource<T>(path: string, topic: string, merge?: (prior: T | undefined, data: T) => T) {
+  const [result, setResult] = useState<{ path: string; data?: T; error?: string; received: number }>();
+  const sequence = useRef(0);
+  const reload = useCallback(async () => {
+    const current = ++sequence.current;
+    try {
+      const data = await get<T>(path);
+      if (sequence.current !== current) return;
+      const received = Date.now();
+      setResult(previous => ({
+        path, received,
+        data: merge ? merge(previous?.path === path ? previous.data : undefined, data) : data,
+      }));
+    } catch (e) {
+      if (sequence.current !== current) return;
+      const error = getErrorMessage(e, "Не удалось загрузить данные. Проверьте подключение.");
+      const clear = e instanceof ApiRequestError && [401, 403, 404].includes(e.status);
+      setResult(previous => !clear && previous?.path === path
+        ? { ...previous, error }
+        : { path, error, received: Date.now() });
+    }
+  }, [path, merge]);
+  useEffect(() => {
+    sequence.current++;
+    const timer = window.setTimeout(reload, 0);
+    function onRefresh(event: Event) {
+      const key = (event as CustomEvent<string>).detail;
+      if (key === "*" || key === topic) void reload();
+    }
+    window.addEventListener(refreshEvent, onRefresh);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(refreshEvent, onRefresh);
+    };
+  }, [reload, topic]);
+  const active = result?.path === path ? result : undefined;
+  return { data: active?.data, error: active?.error, received: active?.received ?? 0, reload };
+}
+
+export function useAction(inline = false) {
+  const [error, setError] = useState("");
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  async function run(action: () => Promise<void>, success?: string) {
+    if (pending.current) return;
+    pending.current = true;
+    setError("");
+    setBusy(true);
+    try {
+      await action();
+      if (success) toast(success);
+    } catch (e) {
+      const message = getErrorMessage(e, "Не удалось выполнить действие. Повторите попытку.");
+      if (inline) setError(message);
+      else toast(message, "error");
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+  return { busy, run, error };
+}

@@ -1,5 +1,4 @@
-import { USE_MOCKS, apiRequest } from "./api";
-import { mockTasks } from "../mocks/mockServer";
+import { apiRequest } from "./api";
 
 import type {
   Task,
@@ -18,8 +17,6 @@ export interface CompleteTaskResponse {
 //без даты — все задачи пользователя (для статистики и календаря),
 //с датой — только задачи на этот день
 export function getTasks(date?: string) {
-  if (USE_MOCKS) return mockTasks.getAll(date);
-
   return apiRequest<Task[]>(
     date ? `/tasks?date=${date}` : "/tasks",
   );
@@ -28,8 +25,6 @@ export function getTasks(date?: string) {
 export function createTask(
   data: TaskInput,
 ) {
-  if (USE_MOCKS) return mockTasks.create(data);
-
   return apiRequest<Task>(
     "/tasks",
     {
@@ -43,8 +38,6 @@ export function updateTask(
   id: number,
   data: TaskInput,
 ) {
-  if (USE_MOCKS) return mockTasks.update(id, data);
-
   return apiRequest<Task>(
     `/tasks/${id}`,
     {
@@ -57,8 +50,6 @@ export function updateTask(
 export function deleteTask(
   id: number,
 ) {
-  if (USE_MOCKS) return mockTasks.remove(id);
-
   return apiRequest<void>(
     `/tasks/${id}`,
     {
@@ -71,8 +62,6 @@ export function completeTask(
   id: number,
   fromCampfire: boolean,
 ) {
-  if (USE_MOCKS) return mockTasks.complete(id);
-
   return apiRequest<CompleteTaskResponse>(
     `/tasks/${id}/complete?fromCampfire=${fromCampfire}`,
     {
@@ -84,8 +73,6 @@ export function completeTask(
 export function failTask(
   id: number,
 ) {
-  if (USE_MOCKS) return mockTasks.fail(id);
-
   return apiRequest<Task>(
     `/tasks/${id}/fail`,
     {
