@@ -5,6 +5,7 @@
 }
 
 .co {
+  --catalog-green: light-dark(#427048, var(--color-accent));
   --ink-soft: light-dark(#71695d, var(--color-muted));
   --line: 1px solid var(--color-border);
   --rust: light-dark(#ab4b2b, var(--color-accent));
@@ -167,6 +168,22 @@
 .co-compose .co-field { max-height: 135px; }
 .co-compose .co-btn { padding: 11px; }
 
+.co-occupancy-bar {
+  display: block;
+  appearance: none;
+  overflow: hidden;
+  width: 100%;
+  height: 7px;
+  border-radius: 8px;
+  background: var(--color-secondary);
+  border: none;
+}
+.co-occupancy-bar::-webkit-progress-bar { background: var(--color-secondary); }
+.co-occupancy-bar::-webkit-progress-value { background: var(--catalog-green); border-radius: 8px; }
+.co-occupancy-bar::-moz-progress-bar { background: var(--catalog-green); border-radius: 8px; }
+
+.co-room-meta { margin: 8px 0; }
+.co-room-meta strong { color: var(--catalog-green); }
 .co-room-title { gap: 8px; }
 .co-room-title h1 { min-width: 0; }
 .co-room-title .co-icon { background: var(--color-surface); border: var(--line); }

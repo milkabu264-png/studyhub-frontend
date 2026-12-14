@@ -1,5 +1,5 @@
 import type { Message, Person, RoomInfo } from "../../features/community/community";
-import { categories, formats, isFull, type SpaceOptions } from "../../features/community/spaceOptions";
+import { capacityOf, categories, formats, isFull, validCapacity, MAX_CAPACITY, MIN_CAPACITY, type SpaceOptions } from "../../features/community/spaceOptions";
 import { FOCUS_MAX_SECONDS, FOCUS_MIN_SECONDS } from "../../types/focus";
 import { expire, leaveFocus } from "./focus";
 import { fail, type LocalAccount, type LocalState } from "./storage";
@@ -56,8 +56,8 @@ function roomFields(input: RoomFields, members = 1) {
   if (!goal || goal.length > 200) fail(400, "Введите цель до 200 символов");
   const { category = "other", capacity, format, focusMinutes } = input;
   if (!Object.hasOwn(categories, category)) fail(400, "Выберите категорию");
-  if (capacity != null && (!Number.isSafeInteger(capacity) || capacity < Math.max(2, members)))
-    fail(400, "Вместимость не может быть меньше двух или числа участников");
+  if (!validCapacity(capacity)) fail(400, `Укажите от ${MIN_CAPACITY} до ${MAX_CAPACITY} мест`);
+  if (capacity < members) fail(409, "Вместимость не может быть меньше числа участников");
   if (format && !Object.hasOwn(formats, format)) fail(400, "Выберите формат занятий");
   if (focusMinutes != null && (!Number.isInteger(focusMinutes) || focusMinutes * 60 < FOCUS_MIN_SECONDS || focusMinutes * 60 > FOCUS_MAX_SECONDS))
     fail(400, "Укажите время фокуса от 1 до 720 минут");
@@ -79,7 +79,7 @@ export function communityRequest(
     const invitation = r.invites.find(i => i.recipient === id);
     return {
       id: r.id, name: r.name, goal: r.goal, closed: r.closed, memberCount: r.members.length,
-      category: r.category ?? "other", capacity: r.capacity, format: r.format, focusMinutes: r.focusMinutes,
+      category: r.category ?? "other", capacity: capacityOf(r), format: r.format, focusMinutes: r.focusMinutes,
       adminId: r.members[0], joined: r.members.includes(id),
       invitedBy: invitation ? profile(invitation.sender).nickname : null,
     };

@@ -1,5 +1,4 @@
 .co-directory.co-catalog {
-  --catalog-green: light-dark(#427048, var(--color-accent));
   max-width: 1080px;
   padding: clamp(16px, 2.4vw, 32px);
   gap: 20px;
@@ -130,19 +129,7 @@
   font-variant-numeric: tabular-nums;
   font-size: 17px;
 }
-.catalog-card progress {
-  grid-column: 1 / -1;
-  appearance: none;
-  overflow: hidden;
-  width: 100%;
-  height: 7px;
-  border-radius: 8px;
-  background: var(--color-secondary);
-  border: none;
-}
-.catalog-card progress::-webkit-progress-bar { background: var(--color-secondary); }
-.catalog-card progress::-webkit-progress-value { background: var(--catalog-green); border-radius: 8px; }
-.catalog-card progress::-moz-progress-bar { background: var(--catalog-green); border-radius: 8px; }
+.catalog-card .co-occupancy-bar { grid-column: 1 / -1; }
 .catalog-empty { padding: 28px 0; text-align: center; color: var(--ink-soft); }
 .catalog-empty p { margin: 0; }
 

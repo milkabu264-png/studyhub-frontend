@@ -12,6 +12,8 @@ export const formats = {
 } as const;
 
 export type Category = keyof typeof categories;
+export const MIN_CAPACITY = 2;
+export const MAX_CAPACITY = 50;
 
 // В старых комнатах и ответах API эти поля могут отсутствовать.
 export interface SpaceOptions {
@@ -25,6 +27,14 @@ export function categoryOf(room: SpaceOptions): Category {
   return room.category && Object.hasOwn(categories, room.category) ? room.category : "other";
 }
 
+export function validCapacity(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= MIN_CAPACITY && value <= MAX_CAPACITY;
+}
+
+export function capacityOf(room: SpaceOptions) {
+  return validCapacity(room.capacity) ? room.capacity : MAX_CAPACITY;
+}
+
 export function isFull(room: SpaceOptions & { memberCount: number }) {
-  return room.capacity != null && room.memberCount >= room.capacity;
+  return room.memberCount >= capacityOf(room);
 }

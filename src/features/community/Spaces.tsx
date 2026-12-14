@@ -2,9 +2,9 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Globe2, LockKeyhole, Plus, UsersRound } from "lucide-react";
 import { change, communityPath, refresh, roomPath, useAction, type RoomInfo } from "./community";
-import { Modal } from "./Shared";
+import { Modal, OccupancyBar } from "./Shared";
 import Catalog from "./Catalog";
-import { categories, categoryOf, formats, isFull } from "./spaceOptions";
+import { capacityOf, categories, categoryOf, formats, isFull, MAX_CAPACITY, MIN_CAPACITY } from "./spaceOptions";
 import { FOCUS_MAX_SECONDS, FOCUS_MIN_SECONDS } from "../../types/focus";
 
 export function SpaceForm({ room, close }: { room?: RoomInfo; close: () => void }) {
@@ -16,7 +16,7 @@ export function SpaceForm({ room, close }: { room?: RoomInfo; close: () => void 
     const input = {
       name: form.get("name"), goal: form.get("goal"), closed: room?.closed ?? form.get("type") === "closed",
       category: form.get("category"), format: form.get("format"),
-      capacity: form.get("capacity") ? Number(form.get("capacity")) : null,
+      capacity: Number(form.get("capacity")),
       focusMinutes: Number(form.get("focusMinutes")),
     };
     void run(async () => {
@@ -48,8 +48,10 @@ export function SpaceForm({ room, close }: { room?: RoomInfo; close: () => void 
         </select>
       </label>
       <div className="co-space-numbers">
-        <label>Всего мест<input className="co-field" name="capacity" type="number" min={Math.max(2, room?.memberCount ?? 0)}
-          defaultValue={room ? room.capacity ?? "" : 10} required={!room || room.capacity != null} placeholder="Без лимита" /></label>
+        <label>Всего мест ({MIN_CAPACITY}–{MAX_CAPACITY})
+          <input className="co-field" name="capacity" type="number" required
+            min={Math.max(MIN_CAPACITY, room?.memberCount ?? 0)} max={MAX_CAPACITY}
+            defaultValue={room ? capacityOf(room) : 10} /></label>
         <label>Фокус, мин<input className="co-field" name="focusMinutes" type="number" required
           min={FOCUS_MIN_SECONDS / 60} max={FOCUS_MAX_SECONDS / 60} defaultValue={room?.focusMinutes ?? 25} /></label>
       </div>
@@ -91,10 +93,11 @@ export function RoomCard({ room }: { room: RoomInfo }) {
   return <article className="co-box co-room-card">
     <div className="co-between">
       <Access room={room} />
-      <span className="co-muted"><UsersRound size={15} /> {room.memberCount}{room.capacity && `/${room.capacity}`}</span>
+      <span className="co-muted"><UsersRound size={15} /> {room.memberCount}/{capacityOf(room)}</span>
     </div>
     <h3><Link to={roomPath(room.id)}>{room.name}</Link></h3>
     <small>{categories[categoryOf(room)]}</small>
+    <OccupancyBar room={room} />
     <p>{room.goal}</p>
     {room.invitedBy && <small>Приглашение от {room.invitedBy}</small>}
     <div className="co-actions">

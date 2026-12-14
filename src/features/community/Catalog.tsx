@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Atom, BookOpen, Check, ChevronDown, CodeXml, FlaskConical, Layers, Search } from "lucide-react";
 import { get, roomPath, useResource, type RoomInfo } from "./community";
-import { categories, categoryOf, formats, isFull, type Category } from "./spaceOptions";
-import { Retry } from "./Shared";
+import { capacityOf, categories, categoryOf, formats, isFull, type Category } from "./spaceOptions";
+import { OccupancyBar, Retry } from "./Shared";
 import "./Catalog.css";
 
 const icons = { it: CodeXml, math: Atom, humanities: BookOpen, chemistry: FlaskConical, other: Layers };
@@ -34,7 +34,7 @@ function matches(room: RoomInfo, words: string[]) {
 }
 
 function freeSeats(room: RoomInfo) {
-  return room.capacity == null ? Number.MAX_SAFE_INTEGER : room.capacity - room.memberCount;
+  return capacityOf(room) - room.memberCount;
 }
 
 function CatalogCard({ room }: { room: RoomInfo }) {
@@ -52,10 +52,8 @@ function CatalogCard({ room }: { room: RoomInfo }) {
       <h3>{room.name}</h3>
       <p>{description}</p>
     </div>
-    <strong className="catalog-occupancy">
-      {room.capacity ? `${room.memberCount}/${room.capacity}` : `${room.memberCount} · без лимита`}
-    </strong>
-    {room.capacity && <progress aria-label="Занято мест" value={room.memberCount} max={room.capacity} />}
+    <strong className="catalog-occupancy">{room.memberCount}/{capacityOf(room)}</strong>
+    <OccupancyBar room={room} />
   </Link>;
 }
 
@@ -63,7 +61,7 @@ export default function Catalog() {
   const { data, error, reload } = useResource(loadCatalog, "community");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category | "all">("all");
-  const [available, setAvailable] = useState(true);
+  const [available, setAvailable] = useState(false);
   const [sort, setSort] = useState("popular");
   const [limit, setLimit] = useState(pageSize);
   const words = normalize(query).split(/\s+/).filter(Boolean);

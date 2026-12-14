@@ -1,7 +1,14 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { X } from "lucide-react";
-import { communityPath, friendsPath, mySpacesPath, type Community, type Person } from "./community";
+import { communityPath, friendsPath, mySpacesPath, type Community, type Person, type RoomInfo } from "./community";
+import { capacityOf } from "./spaceOptions";
+
+export function OccupancyBar({ room }: { room: RoomInfo }) {
+  const capacity = capacityOf(room);
+  return <progress className="co-occupancy-bar" aria-label="Занято мест"
+    aria-valuetext={`${room.memberCount} из ${capacity}`} value={room.memberCount} max={capacity} />;
+}
 
 export function Tabs({ community }: { community: Community }) {
   const requests = community.contacts.filter(c => c.state === "received").length;
