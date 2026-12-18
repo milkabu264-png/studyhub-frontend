@@ -9,8 +9,7 @@ import { ROOM_MESSAGE_LIMIT } from "./chatLimits";
 
 interface ChatProps {
   userId: UserId;
-  space?: string;
-  peer?: UserId;
+  space: string;
   title: string;
   readOnly?: boolean;
   member?: boolean;
@@ -27,16 +26,16 @@ function mergeMessages(previous: Message[] = [], latest: Message[]) {
   return [...previous.filter(message => message.id < latest[0].id), ...latest];
 }
 
-export default function Chat({ userId, space, peer, title, readOnly = false, member, access = "" }: ChatProps) {
-  const path = (space ? "/spaces/" + space : "/friends/" + peer) + "/messages";
-  const topic = space ? "chat/" + space : "direct/" + peer;
+export default function Chat({ userId, space, title, readOnly = false, member, access = "" }: ChatProps) {
+  const path = "/spaces/" + space + "/messages";
+  const topic = "chat/" + space;
   const { data, error, reload, received } = useResource<Message[]>(path + access, topic, USE_LOCAL_DATA ? mergeMessages : undefined);
   const [past, setPast] = useState<Message[]>([]);
   const [reachedStart, setReachedStart] = useState(false);
   const history = data ? [...past, ...data] : [];
   const hasOlder = USE_LOCAL_DATA && !reachedStart && history.length >= 50;
   const [draft, setDraft] = useState("");
-  const tooLong = !!space && draft.length > ROOM_MESSAGE_LIMIT;
+  const tooLong = draft.length > ROOM_MESSAGE_LIMIT;
   const messageId = useRef("");
   const feed = useRef<HTMLDivElement>(null);
   const stickToEnd = useRef(true);
@@ -108,7 +107,7 @@ export default function Chat({ userId, space, peer, title, readOnly = false, mem
     {tooLong && <div className="co-notice" role="alert">Сократите сообщение до {ROOM_MESSAGE_LIMIT} символов.</div>}
     {readOnly ? <p className="co-read-only">{member ? "Отправляйте сообщения во вкладке «Текущая комната»." : "Чтобы писать в чат, вступите в комнату."}</p> :
     <form className="co-compose" onSubmit={send}>
-      <textarea className="co-field" aria-label="Сообщение" maxLength={space ? undefined : 2000} rows={1}
+      <textarea className="co-field" aria-label="Сообщение" rows={1}
         placeholder="Сообщение…" value={draft} readOnly={busy}
         onChange={event => { setDraft(event.target.value); messageId.current = ""; }}
         onKeyDown={event => {

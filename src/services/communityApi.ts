@@ -134,6 +134,7 @@ export async function backendCommunity(path: string, method = "GET", data?: obje
     const pending = "/friends/requests/" + id;
     if (method === "GET" && !action) return person(await request<Profile>(friend));
     if (action === "accept") return request(pending + "/accept", "POST");
+    if (action) throw new ApiRequestError(404, "Раздел недоступен");
     if (method === "POST") return request(pending, "POST");
     if (method === "DELETE") return request(params.get("accepted") === "true" ? friend : pending, "DELETE");
   }

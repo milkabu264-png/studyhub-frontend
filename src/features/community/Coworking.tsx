@@ -59,7 +59,7 @@ export default function Coworking() {
         <Route path="mine" element={<Navigate to={invitationsPath} replace />} />
         <Route path="invitations" element={<RoomDirectory key="invites" userId={data.me.id}><Spaces rooms={data.rooms} /></RoomDirectory>} />
         <Route path="rooms/:id" element={<Room community={data} />} />
-        <Route path="friends/:peer?" element={<Friends community={data} />} />
+        <Route path="friends" element={<Friends community={data} />} />
         <Route path="*" element={<Navigate to={communityPath} replace />} />
       </Routes>
     </DirectoryContext.Provider>}

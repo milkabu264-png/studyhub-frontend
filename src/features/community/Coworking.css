@@ -34,8 +34,8 @@
 .co .co-text:where(:not(:disabled)):is(:hover, :focus-visible), .co h3 a:hover { color: var(--color-accent-text); text-decoration: underline; text-underline-offset: .2em; }
 .co-empty a.co-text { display: inline; text-decoration: underline; }
 .co-icon { padding: 8px; color: var(--ink-soft); }
-.co-icon:hover:not(:disabled), .co-contact:hover { background: var(--color-surface-muted); }
-.co-between, .co-person, .co-actions, .co-search, .co-compose, .co-contact, .co-room-title {
+.co-icon:hover:not(:disabled) { background: var(--color-surface-muted); }
+.co-between, .co-person, .co-actions, .co-search, .co-compose, .co-room-title {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -100,7 +100,6 @@
 .co-invitation p { margin: 4px 0 16px; }
 .co-tabs { display: flex; flex-wrap: wrap; gap: 10px; max-width: 1080px; margin: 0 auto 24px; border-bottom: var(--line); }
 .co:has(.co-room) .co-tabs { max-width: none; }
-.co:has(.co-direct) .co-tabs { max-width: 1180px; }
 .co-tabs a {
   display: flex;
   justify-content: center;
@@ -146,11 +145,6 @@
 .co-person:last-child { padding-bottom: 0; }
 .co-person-name { flex: 1; min-width: 80px; }
 .co-person-name small { display: block; }
-.co-contact { padding: 10px; border-radius: 12px; font-weight: 600; }
-.co-contact.current { background: var(--color-accent-soft); color: var(--color-accent-text); }
-.co-direct { display: grid; grid-template-columns: minmax(245px, 25%) minmax(0, 1fr); gap: 18px; max-width: 1180px; margin: auto; }
-.co-direct aside h2 { margin: 16px 0; }
-.co-direct > .co-box { height: calc(100dvh - 130px); min-height: 480px; overflow: auto; }
 .co-room {
   display: grid;
   grid-template-columns: clamp(248px, 16vw, 325px) minmax(0, 1fr) clamp(335px, 23vw, 440px);
@@ -274,11 +268,9 @@
   .co-tabs { gap: 2px; margin-bottom: 18px; }
   .co-tabs a { padding: 10px 5px; font-size: 13px; overflow-wrap: normal; }
   .co-tabs .co-count { padding: 2px 6px; margin-left: 3px; }
-  .co-room, .co-direct, .co-visit { grid-template-columns: minmax(0, 1fr); }
+  .co-room, .co-visit { grid-template-columns: minmax(0, 1fr); }
   .co-room-chat { grid-row: auto; position: static; height: 420px; min-height: 0; }
   .co-middle { grid-row: 1; }
-  .co-direct > aside.co-box { height: auto; max-height: 220px; min-height: 0; }
-  .co-direct > div.co-box { height: 62dvh; min-height: 360px; }
   .co-directory { padding: 0 0 14px; gap: 18px; }
   .co-empty { padding: 16px; gap: 12px; }
   .co-box { padding: 15px; }

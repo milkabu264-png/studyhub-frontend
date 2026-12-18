@@ -8,8 +8,7 @@ type Pair = { sender: number; recipient: number };
 interface StoredMessage extends Omit<Message, "nickname" | "sender"> {
   sender: number;
   nonce: string;
-  recipient?: number;
-  spaceId?: string;
+  spaceId: string;
 }
 export interface LocalCommunity {
   contacts: (Pair & { accepted: boolean })[];
@@ -18,7 +17,7 @@ export interface LocalCommunity {
   messages: StoredMessage[];
 }
 
-const between = (a: number, b: number) => (pair: { sender: number; recipient?: number }) =>
+const between = (a: number, b: number) => (pair: Pair) =>
   (pair.sender === a && pair.recipient === b) || (pair.sender === b && pair.recipient === a);
 
 function person(account: LocalAccount): Person {
@@ -29,7 +28,7 @@ export function removeProfile(db: LocalState, id: number) {
   const state = db.community;
   if (!state) return;
   state.contacts = state.contacts.filter(c => c.sender !== id && c.recipient !== id);
-  state.messages = state.messages.filter(m => m.sender !== id && m.recipient !== id);
+  state.messages = state.messages.filter(m => m.sender !== id && !("recipient" in m && m.recipient === id));
   for (const room of state.rooms) {
     const account = db.accounts.find(a => a.user.id === id);
     if (account) leaveRoom(room, account, Date.now());
@@ -63,24 +62,21 @@ export function communityRequest(
     };
   };
 
-  function chat(to: { recipient: number } | { spaceId: string }) {
+  function chat(room: Room) {
     if (method === "GET") {
       const before = Number(url.searchParams.get("before") ?? Infinity);
-      const matches = "recipient" in to ? between(id, to.recipient) : (m: StoredMessage) => m.spaceId === to.spaceId;
-      return state.messages.filter(m => m.id < before && matches(m)).slice(-50)
+      return state.messages.filter(m => m.id < before && m.spaceId === room.id).slice(-50)
         .map(m => ({ ...m, nickname: profile(m.sender).nickname }));
     }
     const { body, nonce } = readBody<{ body: string; nonce: string }>();
     if (!body.trim()) fail(400, "Введите сообщение");
-    if (body.length > ("spaceId" in to ? ROOM_MESSAGE_LIMIT : 2000)) fail(400, "Сообщение слишком длинное");
+    if (body.length > ROOM_MESSAGE_LIMIT) fail(400, "Сообщение слишком длинное");
     if (state.messages.some(m => m.nonce === nonce && m.sender === id)) return;
-    if ("spaceId" in to) {
-      if (account.lastRoomMessageAt && now - account.lastRoomMessageAt < 5000)
-        fail(429, "Можно отправлять одно сообщение в 5 секунд");
-      account.lastRoomMessageAt = now;
-      state.rooms.find(r => r.id === to.spaceId)!.activity[id] = now;
-    }
-    state.messages.push({ id: db.nextId++, sender: id, ...to, nonce, body: body.trim(), sentAt: new Date().toISOString() });
+    if (account.lastRoomMessageAt && now - account.lastRoomMessageAt < 5000)
+      fail(429, "Можно отправлять одно сообщение в 5 секунд");
+    account.lastRoomMessageAt = now;
+    room.activity[id] = now;
+    state.messages.push({ id: db.nextId++, sender: id, spaceId: room.id, nonce, body: body.trim(), sentAt: new Date().toISOString() });
   }
 
   if (!section) {
@@ -104,10 +100,7 @@ export function communityRequest(
     lookup(peer);
     if (peer === id) fail(400, "Это ваш профиль");
     const link = contact(peer);
-    if (action === "messages") {
-      if (!link?.accepted) fail(403, "Доступно только друзьям");
-      return chat({ recipient: peer });
-    }
+    if (action && action !== "accept") fail(404, "Раздел недоступен");
     if (action === "accept") {
       if (!link || link.recipient !== id) fail(404, "Заявка уже отозвана");
       if (link.accepted) return;
@@ -167,7 +160,7 @@ export function communityRequest(
     joinRoom(state.rooms, room, account, readBody<{ previousId: string | null }>().previousId, now);
     return;
   }
-  if (action === "messages" && method === "GET") return chat({ spaceId: key });
+  if (action === "messages" && method === "GET") return chat(room);
   if (!action && method === "GET") {
     const members = room.members.map(uid => {
       const owner = lookup(uid);
@@ -181,7 +174,7 @@ export function communityRequest(
       invited: room.invites.filter(i => i.sender === id).map(i => i.recipient) };
   }
   if (!card.joined) fail(403, "Вступите в комнату");
-  if (action === "messages") return chat({ spaceId: key });
+  if (action === "messages") return chat(room);
   const peer = Number(target);
   if (action === "invite") {
     if (!contact(peer)?.accepted) fail(403, "Приглашать можно только друзей");

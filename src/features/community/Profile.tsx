@@ -1,8 +1,6 @@
-import { USE_LOCAL_DATA } from "../../services/apiMode";
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { MessageCircle, UserPlus } from "lucide-react";
-import { change, friendsPath, refresh, useAction, useResource, type Community, type Person } from "./community";
+import { UserPlus } from "lucide-react";
+import { change, refresh, useAction, useResource, type Community, type Person } from "./community";
 import Modal from "../../components/Modal/Modal";
 import { Avatar, Retry } from "./Shared";
 
@@ -58,7 +56,6 @@ export function FriendRow({ person, community, close }: {
           <>
             {friend && <>
               {close && <small>Уже у вас в друзьях</small>}
-              {USE_LOCAL_DATA && <Link className="button" onClick={close} to={friendsPath + "/" + person.id}><MessageCircle size={16} />Написать</Link>}
               {room && <button className="button" disabled={busy} onClick={() =>
                 act("/spaces/" + room.id + "/invite/" + person.id, "POST", "Приглашение отправлено")}>Пригласить</button>}
             </>}

@@ -62,6 +62,39 @@ function demo() {
   return { db, request, create, start, join };
 }
 
+test("Запрос можно отменить или отклонить, дружбу можно прекратить с любой стороны", () => {
+  const { request } = demo();
+  const states = id => request(id, "", "GET").contacts.map(c => c.state);
+  for (const actor of [1, 2]) {
+    request(1, "/friends/2");
+    assert.deepEqual(states(1), ["sent"]);
+    assert.deepEqual(states(2), ["received"]);
+    request(actor, "/friends/" + (3 - actor) + "?accepted=false", "DELETE");
+    assert.deepEqual(states(1), []);
+    assert.deepEqual(states(2), []);
+
+    request(1, "/friends/2");
+    request(2, "/friends/1/accept");
+    assert.deepEqual(states(1), ["friend"]);
+    assert.deepEqual(states(2), ["friend"]);
+    request(actor, "/friends/" + (3 - actor) + "?accepted=true", "DELETE");
+    assert.deepEqual(states(1), []);
+    assert.deepEqual(states(2), []);
+  }
+});
+
+test("Старый адрес личного чата не создаёт заявки и не даёт доступа к сообщениям", () => {
+  const { request } = demo();
+  const path = "/friends/2/messages";
+  assert.throws(() => request(1, path, "POST"), /Раздел недоступен/);
+  assert.deepEqual(request(2, "", "GET").contacts, []);
+  request(1, "/friends/2");
+  request(2, "/friends/1/accept");
+  for (const method of ["GET", "POST"]) {
+    assert.throws(() => request(1, path, method, { body: "Тест", nonce: "1" }), /Раздел недоступен/);
+  }
+});
+
 test("При лимите у любой стороны запрос остаётся в ожидании, встречный запрос запрещён", () => {
   for (const full of [1, 2]) {
     const { request } = demo();
