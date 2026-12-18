@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, MessageCircle, X } from "lucide-react";
 import { Link } from "react-router-dom";
-import { roomPath, useResource, type RoomDetails, type RoomInfo } from "./community";
+import useToast from "../../components/Toast/useToast";
+import { invitationsPath, linkPath, roomPath, useResource, type RoomDetails, type RoomInfo } from "./community";
 import Chat from "./Chat";
 import { Retry } from "./Shared";
 import "./RoomChatPanel.css";
@@ -16,7 +17,7 @@ export function RoomChatButton({ room }: { room: RoomInfo }) {
   if (!chat) return null;
   const active = chat.selected === room.id;
   return <button type="button" className="room-chat-toggle"
-    aria-label={`Чат комнаты «${room.name}»`} aria-expanded={active}
+    title="Показать чат" aria-label={`Показать чат «${room.name}»`} aria-expanded={active}
     aria-controls={active ? "room-chat-panel" : undefined}
     onClick={() => chat.select(active ? null : room)}>
     <MessageCircle size={20} />
@@ -31,8 +32,18 @@ interface PanelProps {
 
 function Panel({ room, userId, close }: PanelProps) {
   const panel = useRef<HTMLDialogElement>(null);
-  const { data, error, reload } = useResource<RoomDetails>("/spaces/" + room.id, "space/" + room.id);
+  const { data, error, reload } = useResource<RoomDetails>("/spaces/" + room.id + (room.access ?? ""), "space/" + room.id);
   const current = data?.room ?? room;
+  const toast = useToast();
+  const address = new URLSearchParams(room.access).get("address") || current.address;
+  const destination = current.joined ? roomPath(current.id) : room.access?.startsWith("?invitation=")
+    ? invitationsPath : linkPath(address);
+  useEffect(() => {
+    if (error && !data) {
+      toast(error, "info");
+      close();
+    }
+  }, [close, data, error, toast]);
 
   useLayoutEffect(() => {
     const element = panel.current!;
@@ -70,8 +81,8 @@ function Panel({ room, userId, close }: PanelProps) {
     {error && <Retry error={error} reload={reload} />}
     {!data && !error && <p className="co-muted" role="status">Открываем чат…</p>}
     {data && <>
-      <Chat space={current.id} userId={userId} title={current.name} readOnly={!current.joined} />
-      <Link to={roomPath(current.id)} className="co-text">Открыть комнату <ArrowRight size={16} /></Link>
+      <Chat space={current.id} userId={userId} title={current.name} readOnly access={room.access} />
+      <Link to={destination} className="co-text">Открыть комнату <ArrowRight size={16} /></Link>
     </>}
   </dialog>;
 }

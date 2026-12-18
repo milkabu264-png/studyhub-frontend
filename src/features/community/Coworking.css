@@ -87,7 +87,18 @@
 .co-form input[type="radio"] { flex: none; width: 16px; height: 16px; margin: 0; }
 .co input { accent-color: var(--color-olive-dark); }
 
-.co-tabs { display: flex; gap: 10px; max-width: 1080px; margin: 0 auto 24px; border-bottom: var(--line); }
+.co-form[hidden] { display: none; }
+.co-member > div { min-width: 0; }
+.co-member .co-text { display: block; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+.co-member small { display: block; }
+.co [role="timer"] { font-variant-numeric: tabular-nums; }
+@container (max-width: 550px) {
+  .co .catalog-side { flex-direction: column-reverse; gap: 5px; max-width: 94px; text-align: center; }
+  .co .catalog-occupancy { font-size: 13px; }
+}
+.co-invitation { position: fixed; right: 16px; bottom: 18px; z-index: 18; width: min(390px, 92vw); }
+.co-invitation p { margin: 4px 0 16px; }
+.co-tabs { display: flex; flex-wrap: wrap; gap: 10px; max-width: 1080px; margin: 0 auto 24px; border-bottom: var(--line); }
 .co:has(.co-room) .co-tabs { max-width: none; }
 .co:has(.co-direct) .co-tabs { max-width: 1180px; }
 .co-tabs a {

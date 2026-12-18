@@ -17,7 +17,7 @@ function Roster({ data, received }: { data: RoomDetails; received: number }) {
     {data.members.map(member => <li key={member.id}>
       <Avatar person={member} />
       <div>
-        <strong>{member.nickname}</strong>
+        <strong>@{member.nickname}</strong>
         {member.id === data.room.adminId && <Crown size={14} aria-label="Владелец" />}
       </div>
       <TimerStatus member={member} now={now} />
@@ -26,7 +26,7 @@ function Roster({ data, received }: { data: RoomDetails; received: number }) {
 }
 
 function PreviewContent({ room }: { room: RoomInfo }) {
-  const { data, received, error } = useResource<RoomDetails>("/spaces/" + room.id, "space/" + room.id);
+  const { data, received, error } = useResource<RoomDetails>("/spaces/" + room.id + (room.access ?? ""), "space/" + room.id);
   const current = data?.room ?? room;
   return <section className="room-preview" aria-label="Предпросмотр комнаты">
     <div className="preview-heading">

@@ -7,27 +7,35 @@ import useToast from "../../components/Toast/useToast";
 import HomePage from "../../pages/HomePage/HomePage";
 import FocusPanel from "../focus/FocusPanel";
 import { TimerStatus } from "./RoomFocus";
-import { change, communityPath, friendsPath, refresh, roomPath, useAction, useResource, useRoomClock,
+import { change, communityPath, friendsPath, refresh, inviteAccess, linkPath, useAction, useResource, useRoomClock,
   type Community, type RoomDetails } from "./community";
 import { Avatar, OccupancyBar, Retry } from "./Shared";
-import { Access, JoinRoomCard, SpaceForm } from "./Spaces";
+import { Access, JoinRoomCard } from "./Spaces";
+import SpaceForm from "./SpaceForm";
+import { Username } from "./Profile";
+import useFocus from "../focus/useFocus";
 import Chat from "./Chat";
-import { capacityOf, categories, categoryOf, formats, isFull } from "./spaceOptions";
+import { capacityOf } from "./spaceOptions";
+import { roomCategories } from "./roomCategories";
 
 function Participants({ data, received, me }: { data: RoomDetails; received: number; me: number }) {
-  const { members, room, excluded } = data;
+  const { members, room } = data;
   const admin = me === room.adminId;
   const serverNow = useRoomClock(data.serverTime, received);
   const confirm = useConfirm();
   const { busy, run } = useAction();
   function moderate(peer: number, exclude: boolean) {
     void run(async () => {
-      if (exclude && !await confirm({
-        title: "Исключить участника?", text: "Он сможет вернуться, когда вы разрешите вход.",
+      if (!await confirm(exclude ? {
+        title: "Исключить участника?",
+        text: "Он не сможет вернуться по ссылке или приглашению." +
+          (room.closed ? "" : " Комната больше не будет отображаться у пользователя в каталоге и поиске."),
         danger: true, confirmText: "Исключить",
+      } : {
+        title: "Передать владение комнатой?", text: "Вы останетесь участником комнаты.", confirmText: "Передать",
       })) return;
-      await change("/spaces/" + room.id + (exclude ? "/members/" : "/excluded/") + peer, "DELETE");
-      refresh("space/" + room.id);
+      await change("/spaces/" + room.id + (exclude ? "/members/" : "/owner/") + peer, exclude ? "DELETE" : "PUT");
+      refresh("*");
     });
   }
   return <section>
@@ -36,9 +44,11 @@ function Participants({ data, received, me }: { data: RoomDetails; received: num
       {members.map(member => <article className="co-member" key={member.id}>
         <Avatar person={member} />
         <div>
-          <strong>{member.nickname}</strong>
+          <Username person={member} />
+          {admin && member.id !== me && <button className="co-text" disabled={busy}
+            onClick={() => moderate(member.id, false)}>Передать владение</button>}
           {(member.id === me || member.id === room.adminId) && <small>
-            {[member.id === me && "Вы", member.id === room.adminId && "Админ"].filter(Boolean).join(" · ")}
+            {[member.id === me && "Вы", member.id === room.adminId && "Владелец"].filter(Boolean).join(" · ")}
           </small>}
           <TimerStatus member={member} now={serverNow} />
         </div>
@@ -48,12 +58,6 @@ function Participants({ data, received, me }: { data: RoomDetails; received: num
         </button>}
       </article>)}
     </div>
-    {admin && excluded.length > 0 && <details className="co-bans">
-      <summary>Исключённые участники · {excluded.length}</summary>
-      {excluded.map(person => <div key={person.id} className="co-between">
-        {person.nickname}<button className="co-text" disabled={busy} onClick={() => moderate(person.id, false)}>Разрешить вход</button>
-      </div>)}
-    </details>}
   </section>;
 }
 
@@ -66,7 +70,8 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
   const { run, busy } = useAction();
   const [modal, setModal] = useState<"edit" | "invite" | "link" | null>(null);
   const inviteAction = useAction(true);
-  const url = window.location.origin + roomPath(room.id);
+  const focus = useFocus();
+  const url = window.location.origin + linkPath(room.address);
   const choices = contacts.filter(c => c.state === "friend" && !members.some(m => m.id === c.id));
 
   async function copy() {
@@ -80,12 +85,11 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
 
   function leave() {
     void run(async () => {
-      const transfer = me.id === room.adminId && members.length > 1 ? " Новый админ — " + members[1].nickname + "." : "";
+      const active = focus.spaceId === room.id;
       if (!await confirm({
-        title: "Покинуть пространство?",
-        text: members.length === 1 ? "Вы последний участник. Комната и её чат будут удалены, время фокуса сохранится." :
-          "Ваш фокус в комнате завершится." + transfer,
-        danger: true, confirmText: "Выйти из комнаты",
+        title: "Покинуть комнату?",
+        text: active ? "Фокус в комнате прервётся. Время без учёта пауз будет учтено в вашей личной статистике." : undefined,
+        cancelText: "Остаться", confirmText: active ? "Завершить фокус и выйти" : "Выйти",
       })) return;
       await change("/spaces/" + room.id + "/members/" + me.id, "DELETE");
       window.dispatchEvent(new Event("studyhub:sync-focus"));
@@ -100,28 +104,28 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
     </aside>
     <div className="co-middle">
       <div className="co-room-title">
-        <Link className="co-icon" title="Все пространства" aria-label="Все пространства" to={communityPath}><ArrowLeft size={18} /></Link>
+        <Link className="co-icon" title="Все комнаты" aria-label="Все комнаты" to={communityPath}><ArrowLeft size={18} /></Link>
         <h1>{room.name}</h1>
         <Access room={room} />
       </div>
       <div className="co-between co-room-meta">
-        <small>{categories[categoryOf(room)]}{room.format && ` · ${formats[room.format]}`}</small>
+        <small>{roomCategories[room.category]}</small>
         <strong>{room.memberCount}/{capacityOf(room)}</strong>
       </div>
       <OccupancyBar room={room} />
       <p className="co-goal">{room.goal}</p>
       <div className="co-actions">
-        <button className="button" disabled={isFull(room)} onClick={() => setModal("invite")}>
-          <UserPlus size={16} />{isFull(room) ? "Нет мест" : "Пригласить"}
+        <button className="button" onClick={() => setModal("invite")}>
+          <UserPlus size={16} />Пригласить
         </button>
         <button className="co-text" onClick={() => void copy()}><Link2 size={16} />Скопировать ссылку</button>
-        {room.adminId === me.id && <button className="co-icon" aria-label="Изменить пространство" title="Изменить пространство"
+        {room.adminId === me.id && <button className="co-icon" aria-label="Настройки комнаты" title="Настройки комнаты"
           onClick={() => setModal("edit")}><Pencil size={16} /></button>}
-        <button className="co-icon" disabled={busy} aria-label="Покинуть пространство" title="Покинуть пространство" onClick={leave}><LogOut size={17} /></button>
+        <button className="co-icon" disabled={busy} aria-label="Покинуть комнату" title="Покинуть комнату" onClick={leave}><LogOut size={17} /></button>
       </div>
       <section className="co-box co-timer">
-        <h2>Мой фокус в комнате</h2>
-        <FocusPanel key={room.focusMinutes} spaceId={room.id} initialMinutes={room.focusMinutes} />
+        <h2>Мой фокус</h2>
+        <FocusPanel spaceId={room.id} />
       </section>
       <Participants data={data} received={received} me={me.id} />
     </div>
@@ -131,9 +135,9 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
       <input className="co-field" autoFocus aria-label="Ссылка" onFocus={event => event.target.select()} readOnly value={url} />
     </Modal>}
     {modal === "invite" && <Modal title="Пригласить друзей" close={() => setModal(null)}>
-      {room.closed && <p className="co-muted">Войти смогут друзья, которые примут приглашение.</p>}
+      {room.closed && <p className="co-muted">Войти можно по ссылке или приглашению.</p>}
       {choices.map(friend => <div className="co-person" key={friend.id}>
-        <Avatar person={friend} /><strong className="co-person-name">{friend.nickname}</strong>
+        <Avatar person={friend} /><strong className="co-person-name">@{friend.nickname}</strong>
         <button className="button" disabled={inviteAction.busy || invited.includes(friend.id)}
           onClick={() => void inviteAction.run(async () => {
             await change("/spaces/" + room.id + "/invite/" + friend.id);
@@ -155,27 +159,34 @@ export default function Room({ community }: { community: Community }) {
   const toast = useToast();
   useEffect(() => {
     const topic = "studyhub:membership-ended/" + id;
-    function onExit() {
-      toast("Вы больше не состоите в этом пространстве");
+    function onExit(event: Event) {
+      if ((event as CustomEvent).detail?.excluded !== false) toast("Владелец исключил вас из комнаты");
       navigate(communityPath, { replace: true });
     }
     window.addEventListener(topic, onExit);
     return () => window.removeEventListener(topic, onExit);
   }, [id, navigate, toast]);
   const { data, received, error, reload } = useResource<RoomDetails>("/spaces/" + id, "space/" + id);
+  useEffect(() => {
+    if (error === "Владелец исключил вас из комнаты" || error === "Комната завершила работу") {
+      toast(error, "error");
+      navigate(communityPath, { replace: true });
+    }
+  }, [error, navigate, toast]);
   if (!data) return <div className="co-directory">
-    {error ? <Retry error={error} reload={reload} /> : <p>Открываем пространство…</p>}
-    {error && <Link to={communityPath} className="co-text"><ArrowLeft size={16} />Все пространства</Link>}
+    {error ? <Retry error={error} reload={reload} /> : <p>Открываем комнату…</p>}
+    {error && <Link to={communityPath} className="co-text"><ArrowLeft size={16} />Все комнаты</Link>}
   </div>;
+  const access = data.room.invitationId ? inviteAccess(data.room) : undefined;
   if (!data.room.joined) return <div className="co-visit">
     <div className="co-directory co-catalog">
       <Link to={communityPath} className="co-text"><ArrowLeft size={16} />Назад к поиску</Link>
       <h1>Просмотр комнаты</h1>
-      <JoinRoomCard room={data.room} />
+      <JoinRoomCard room={{ ...data.room, access }} />
       <Participants data={data} received={received} me={community.me.id} />
     </div>
     <aside className="co-box co-room-chat">
-      <Chat key={id} space={data.room.id} userId={community.me.id} title="Чат комнаты" readOnly />
+      <Chat key={id} space={data.room.id} userId={community.me.id} title="Чат комнаты" readOnly access={access} />
     </aside>
   </div>;
   return <>

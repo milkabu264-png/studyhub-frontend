@@ -11,6 +11,7 @@ interface ChatProps {
   peer?: number;
   title: string;
   readOnly?: boolean;
+  access?: string;
 }
 
 function nonce() {
@@ -23,10 +24,10 @@ function mergeMessages(previous: Message[] = [], latest: Message[]) {
   return [...previous.filter(message => message.id < latest[0].id), ...latest];
 }
 
-export default function Chat({ userId, space, peer, title, readOnly = false }: ChatProps) {
+export default function Chat({ userId, space, peer, title, readOnly = false, access = "" }: ChatProps) {
   const path = (space ? "/spaces/" + space : "/friends/" + peer) + "/messages";
   const topic = space ? "chat/" + space : "direct/" + peer;
-  const { data, error, reload, received } = useResource<Message[]>(path, topic, mergeMessages);
+  const { data, error, reload, received } = useResource<Message[]>(path + access, topic, mergeMessages);
   const [past, setPast] = useState<Message[]>([]);
   const [reachedStart, setReachedStart] = useState(false);
   const history = data ? [...past, ...data] : [];
@@ -51,7 +52,7 @@ export default function Chat({ userId, space, peer, title, readOnly = false }: C
 
   function loadOlder() {
     void older.run(async () => {
-      const earlier = await get<Message[]>(path + "?before=" + history[0].id);
+      const earlier = await get<Message[]>(path + access + (access ? "&before=" : "?before=") + history[0].id);
       setReachedStart(earlier.length < 50);
       if (earlier.length) {
         previousHeight.current = feed.current?.scrollHeight ?? 0;

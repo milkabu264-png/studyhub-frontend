@@ -15,7 +15,7 @@ const SAVE_MESSAGES: Record<FocusSaveStatus, string> = {
   failed: "Не удалось сохранить сессию.",
 };
 
-export default function FocusPanel({ spaceId }: { spaceId?: string; initialMinutes?: number }) {
+export default function FocusPanel({ spaceId }: { spaceId?: string }) {
   const focus = useFocus();
   const confirm = useConfirm();
 

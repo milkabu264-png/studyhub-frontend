@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { HubConnectionBuilder, HttpTransportType, LogLevel } from "@microsoft/signalr";
 import { API_URL, ApiRequestError, apiRequest, getErrorMessage, getToken } from "../../services/api";
 import useToast from "../../components/Toast/useToast";
@@ -63,6 +63,24 @@ export interface Message {
   nickname: string;
   body: string;
   sentAt: string;
+}
+
+export const DirectoryContext = createContext<{ data: Community; received: number } | null>(null);
+
+export function useDirectory() {
+  const directory = useContext(DirectoryContext);
+  if (!directory) throw new Error("Коворкинг недоступен");
+  return directory;
+}
+
+export function inviteAccess(room: RoomInfo) {
+  return "?invitation=" + encodeURIComponent(room.invitationId ?? "") + "&until=" + Date.parse(room.expiresAt ?? "");
+}
+
+export function entered(id: string) {
+  window.dispatchEvent(new Event("studyhub:sync-focus"));
+  refresh("*");
+  return roomPath(id);
 }
 
 export const communityPath = "/coworking";
