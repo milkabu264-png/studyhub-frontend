@@ -5,6 +5,7 @@ export type FocusPhase = | "idle" | "running" | "paused" | "finished";
 
 export interface FocusSummary {
   sessionId: number;
+  spaceId?: string | null;
   status: "completed" | "interrupted";
   focusedSeconds: number;
   plannedSeconds: number;
@@ -16,6 +17,7 @@ export interface FocusController {
   phase: FocusPhase;
   spaceId: string | null;
   remainingMs: number;
+  elapsedMs: number;
   busy: boolean;
   canStart: boolean;
   restoreError: string | null;

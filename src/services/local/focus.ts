@@ -29,8 +29,13 @@ export function expire(account: LocalAccount, now: number) {
   if (current && deadline(current) <= now) endAt(current, deadline(current), "completed");
 }
 
-export function leaveFocus(account: LocalAccount, spaceId: string) {
-  const now = Date.now();
+export function endOnLogout(account: LocalAccount, at: number) {
+  expire(account, at);
+  const active = account.focusSessions.find(s => s.status === "active" && Date.parse(s.startedAt) <= at);
+  if (active) endAt(active, at, "interrupted");
+}
+
+export function leaveFocus(account: LocalAccount, spaceId: string, now = Date.now()) {
   expire(account, now);
   const active = account.focusSessions.find(s => s.status === "active" && s.spaceId === spaceId);
   if (active) endAt(active, now, "interrupted");
@@ -54,7 +59,10 @@ export function focusRequest(
     return active ? response(active, now) : undefined;
   }
   if (path === "/focus/sessions" && method === "POST") {
-    const { plannedSeconds, spaceId } = readBody<{ plannedSeconds: number; spaceId?: string }>();
+    const { plannedSeconds, spaceId, replaceSessionId } = readBody<{
+      plannedSeconds: number; spaceId?: string; replaceSessionId?: number;
+    }>();
+    if (spaceId && plannedSeconds !== FOCUS_MAX_SECONDS) fail(400, "Фокус в комнате рассчитан на 12 часов");
     if (spaceId && !db.community?.rooms.some(r => r.id === spaceId && r.members.includes(account.user.id))) {
       fail(403, "Вступите в пространство для запуска фокуса");
     }
@@ -62,7 +70,11 @@ export function focusRequest(
       fail(400, "Укажите время от 1 минуты до 12 часов");
     }
     expire(account, now);
-    if (account.focusSessions.some((session) => session.status === "active")) fail(409, "Сначала остановите текущий таймер");
+    const previous = account.focusSessions.find(session => session.status === "active");
+    if (previous?.id !== replaceSessionId || (previous && !!previous.spaceId === !!spaceId)) {
+      fail(409, "Таймер уже изменился. Обновите страницу");
+    }
+    if (previous) endAt(previous, now, "interrupted");
     const startedAt = timestamp(now);
     const session: FocusSession = {
       id: db.nextId++, spaceId, plannedSeconds, focusedMs: 0, focusedSeconds: 0, status: "active",
@@ -80,11 +92,12 @@ export function focusRequest(
 
   if (match[2] === "finish") {
     const input = readBody<FinishFocusRequest>();
-    const end = input.status === "completed" ? now : Math.min(now, Date.parse(input.endedAt));
+    const end = input.status === "completed" && !session.spaceId ? now : Math.min(now, Date.parse(input.endedAt));
     if (!Number.isFinite(end) || end < Date.parse(session.runningSince ?? session.startedAt)) {
       fail(409, "Таймер уже изменился. Обновите страницу");
     }
     if (deadline(session) <= end) endAt(session, deadline(session), "completed");
+    else if (input.status === "completed" && session.spaceId) endAt(session, end, "completed");
     else if (input.status === "completed") fail(409, "Время ещё не вышло");
     else endAt(session, end, "interrupted");
   } else if (deadline(session) <= now) {

@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import useAuth from "../auth/useAuth";
 import useToast from "../../components/Toast/useToast";
-import { finishFocusSession, getActiveFocusSession, setFocusPaused, startFocusSession } from "../../services/focusApi";
+import { finishFocusSession, getFocusSessions, getActiveFocusSession, setFocusPaused, startFocusSession } from "../../services/focusApi";
 import { ApiRequestError, getErrorMessage, getToken } from "../../services/api";
 import { FOCUS_MAX_SECONDS, FOCUS_MIN_SECONDS, type FocusEndStatus, type FocusSession } from "../../types/focus";
 import { FocusContext, type FocusSaveStatus, type FocusSummary } from "./FocusContext";
-import { getFocusedMs, readPending, writePending } from "./focusUtils";
+import { getFocusedMs, readPending, writePending, rememberTimer, rememberedTimer } from "./focusUtils";
+import { notify } from "../settings/preferences";
 import { playChime, unlockSound } from "./sound";
 
 const TICK_MS = 250;
 
 function sessionSummary(session: FocusSession): FocusSummary {
   return {
-    sessionId: session.id,
+    sessionId: session.id, spaceId: session.spaceId,
     status: session.status === "completed" ? "completed" : "interrupted",
     plannedSeconds: session.plannedSeconds,
     focusedSeconds: Math.floor(session.focusedMs / 1000),
@@ -83,10 +84,13 @@ export default function FocusProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const applyActive = useCallback((next: FocusSession | undefined) => {
-    if (next) setTimeOffset(Date.parse(next.serverTime) - Date.now());
+    if (next) {
+      rememberTimer(userId, next.id);
+      setTimeOffset(Date.parse(next.serverTime) - Date.now());
+    }
     setNow(Date.now());
     setSession(next ?? null);
-  }, []);
+  }, [userId]);
 
   const restoreActive = useCallback(async () => {
     if (restoreInFlight.current) return restoreInFlight.current;
@@ -102,6 +106,19 @@ export default function FocusProvider({ children }: { children: ReactNode }) {
       try {
         const active = await getActiveFocusSession();
         if (getToken() !== token) return null;
+        const lastId = rememberedTimer(userId);
+        if (!active && lastId) {
+          const history = await getFocusSessions().catch(() => null);
+          if (getToken() !== token) return null;
+          const item = history?.find(entry => entry.id === lastId);
+          if (item?.status === "completed" && item.plannedSeconds) {
+            setSummary({ sessionId: lastId, status: item.status, spaceId: item.spaceId,
+              plannedSeconds: item.plannedSeconds, focusedSeconds: item.focusedSeconds ?? Math.floor((item.focusedMs ?? 0) / 1000) });
+            showToast(item.spaceId ? "Фокус в комнате завершён" : "Время вышло", "info");
+          }
+          if (history) rememberTimer(userId, null);
+          window.dispatchEvent(new Event("studyhub:focus-saved"));
+        }
         applyActive(active);
         setAvailability("ready");
         setRestoreError(null);
@@ -122,7 +139,7 @@ export default function FocusProvider({ children }: { children: ReactNode }) {
     } finally {
       restoreInFlight.current = null;
     }
-  }, [applyActive, syncPending]);
+  }, [applyActive, syncPending, userId, showToast]);
 
   function retryActive() {
     if (mutating.current) return;
@@ -167,14 +184,18 @@ export default function FocusProvider({ children }: { children: ReactNode }) {
   }, [running]);
 
   const showSummary = useCallback((result: FocusSummary) => {
+    rememberTimer(userId, null);
     setSession(null);
     setSummary(result);
     setError(null);
     if (result.status === "completed") {
+      notify(result.spaceId ? "Фокус в комнате завершён" : "Время вышло", "focus-" + result.sessionId);
+    }
+    if (result.status === "completed" && !result.spaceId) {
       showToast("Время вышло", "info");
       void playChime().then((played) => setSoundBlocked(!played), () => setSoundBlocked(true));
     }
-  }, [showToast]);
+  }, [showToast, userId]);
 
   const finish = useCallback(async (requestedStatus: FocusEndStatus) => {
     if (!session || mutating.current) return;
@@ -182,7 +203,7 @@ export default function FocusProvider({ children }: { children: ReactNode }) {
     const serverNow = Date.now() + timeOffset;
     const focusedMs = getFocusedMs(session, serverNow);
     const status = focusedMs >= session.plannedSeconds * 1000 ? "completed" : requestedStatus;
-    const result = { sessionId: session.id, status, plannedSeconds: session.plannedSeconds, focusedSeconds: Math.floor(focusedMs / 1000) };
+    const result = { sessionId: session.id, spaceId: session.spaceId, status, plannedSeconds: session.plannedSeconds, focusedSeconds: Math.floor(focusedMs / 1000) };
     const pending = { sessionId: session.id, status, endedAt: new Date(serverNow).toISOString(), summary: result };
     pendingInMemory.current = pending;
     writePending(userId, pending);
@@ -200,7 +221,7 @@ export default function FocusProvider({ children }: { children: ReactNode }) {
 
   async function start(seconds: number, spaceId?: string) {
     if (availability !== "ready" || mutating.current) return false;
-    if (session) {
+    if (session && !!session.spaceId === !!spaceId) {
       setError("Сначала остановите текущий таймер");
       return false;
     }
@@ -214,21 +235,22 @@ export default function FocusProvider({ children }: { children: ReactNode }) {
     try {
       const current = await restoreActive();
       if (!current) return false;
-      if (current.active) {
+      if (current.active?.id !== session?.id) {
         setError("Сначала остановите текущий таймер");
         return false;
       }
 
       try {
-        applyActive(await startFocusSession(seconds, spaceId));
+        applyActive(await startFocusSession(seconds, spaceId, session?.id));
       } catch (e) {
         // The server might have started the session before the response was lost or rejected.
         const recovered = await restoreActive();
-        if (!recovered?.active) {
+        if (!recovered?.active || recovered.active.id === session?.id || (recovered.active.spaceId ?? undefined) !== spaceId) {
           if (recovered) setError(getErrorMessage(e, "Не удалось запустить таймер. Попробуйте позже"));
           return false;
         }
       }
+      if (session) window.dispatchEvent(new Event("studyhub:focus-saved"));
       setError(null);
       setSummary(null);
       setSaveStatus(null);
@@ -272,6 +294,7 @@ export default function FocusProvider({ children }: { children: ReactNode }) {
       phase: session ? running ? "running" : "paused" : summary ? "finished" : "idle",
       spaceId: session?.spaceId ?? null,
       remainingMs,
+      elapsedMs: session ? Math.floor((session.plannedSeconds * 1000 - remainingMs) / 1000) * 1000 : 0,
       plannedSeconds: session?.plannedSeconds ?? summary?.plannedSeconds ?? 0,
       busy: busy || availability === "checking",
       canStart: availability === "ready" && saveStatus !== "saving" && saveStatus !== "pending",
@@ -280,7 +303,7 @@ export default function FocusProvider({ children }: { children: ReactNode }) {
       summary, saveStatus, saveError, error, soundBlocked, start,
       pause: () => void togglePause(true),
       resume: () => void togglePause(false),
-      stop: () => finish("interrupted"),
+      stop: () => finish(session?.spaceId ? "completed" : "interrupted"),
       dismissSummary: () => {
         setSummary(null);
         setSaveStatus((current) => current === "saving" || current === "pending" ? current : null);

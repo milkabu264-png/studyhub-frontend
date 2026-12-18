@@ -21,7 +21,7 @@ export interface FocusSession {
 }
 
 export type FocusHistoryEntry = Partial<Pick<FocusSession,
-  "spaceId" | "status" | "startedAt" | "endedAt" | "focusedMs" | "focusedSeconds" | "segments" | "pauses"
+  "id" | "plannedSeconds" | "spaceId" | "status" | "startedAt" | "endedAt" | "focusedMs" | "focusedSeconds" | "segments" | "pauses"
 >>;
 
 export type FocusEndStatus = Exclude<FocusSessionStatus, "active">;

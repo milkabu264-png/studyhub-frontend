@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 
 import AccountActions from "../../features/settings/AccountActions";
+import Preferences from "../../features/settings/PreferenceControls";
 import PasswordForm from "../../features/settings/PasswordForm";
 import ProfileForm from "../../features/settings/ProfileForm";
 import useAuth from "../../features/auth/useAuth";
@@ -50,6 +51,7 @@ function SettingsPage() {
           }}
         />
 
+        <Preferences />
         <AccountActions
           onLogout={async () => {
             await logout();

@@ -56,7 +56,7 @@ export default function Navbar() {
         {isFocusActive && (
           <Link to={focus.spaceId ? `/coworking/rooms/${focus.spaceId}` : "/"} state={{ openFocus: true }} className="navbar-focus" title="Открыть фокус-таймер">
             <Timer size={16} aria-hidden />
-            {focus.phase === "paused" ? "Пауза" : "Фокус"} · {formatClock(focus.remainingMs)}
+            {focus.phase === "paused" ? "Пауза" : "Фокус"} · {formatClock(focus.spaceId ? focus.elapsedMs : focus.remainingMs)}
           </Link>
         )}
 

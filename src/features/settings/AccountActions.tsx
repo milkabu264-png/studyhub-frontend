@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import useConfirm from "../../components/ConfirmDialog/useConfirm";
+import useFocus from "../focus/useFocus";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 
 import "./settings.css";
@@ -18,7 +20,14 @@ export default function AccountActions({ onLogout, onDelete }: AccountActionsPro
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
 
+  const focus = useFocus();
+  const confirm = useConfirm();
   async function handleLogout() {
+    if ((focus.phase === "running" || focus.phase === "paused") && !await confirm({
+      title: "Выйти из аккаунта?",
+      text: "Текущий фокус прервётся. Время без учёта пауз будет учтено в вашей личной статистике.",
+      cancelText: "Остаться", confirmText: "Завершить фокус и выйти",
+    })) return;
     setIsBusy(true);
     await onLogout();
   }
@@ -47,7 +56,7 @@ export default function AccountActions({ onLogout, onDelete }: AccountActionsPro
         <button
           type="button"
           className="button"
-          disabled={isBusy}
+          disabled={isBusy || focus.busy}
           onClick={() => void handleLogout()}
         >
           Выйти

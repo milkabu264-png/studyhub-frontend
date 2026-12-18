@@ -38,6 +38,7 @@ export default function ConfirmProvider({ children }: { children: ReactNode }) {
           title={options.title}
           text={options.text}
           confirmText={options.confirmText}
+          cancelText={options.cancelText}
           danger={options.danger}
           onConfirm={() => close(true)}
           onCancel={handleCancel}

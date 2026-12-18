@@ -54,9 +54,13 @@ export default function CampfireCard({
   const focus = useFocus();
 
   //fire — костёр, focus — окно таймера
-  const [mode, setMode] = useState<"fire" | "focus">(
-    openFocus || focus.phase !== "idle" ? "focus" : "fire",
-  );
+  const [selection, setSelection] = useState<{ mode: "fire" | "focus"; state: string }>();
+  const isFocusActive = !focus.spaceId && (focus.phase === "running" || focus.phase === "paused");
+  const personalSummary = !!focus.summary && !focus.summary.spaceId;
+  const stateKey = [openFocus, isFocusActive, personalSummary].join("-");
+  const mode = selection?.state === stateKey ? selection.mode
+    : openFocus || isFocusActive || personalSummary ? "focus" : "fire";
+  const setMode = (mode: "fire" | "focus") => setSelection({ mode, state: stateKey });
 
   //над костром держат задачу-бревно
   const [isHovered, setIsHovered] = useState(false);
@@ -88,7 +92,6 @@ export default function CampfireCard({
     };
   }, [logs]);
 
-  const isFocusActive = focus.phase === "running" || focus.phase === "paused";
 
   return (
     <section

@@ -29,10 +29,10 @@ export async function getActiveFocusSession() {
   return session;
 }
 
-export async function startFocusSession(plannedSeconds: number, spaceId?: string) {
+export async function startFocusSession(plannedSeconds: number, spaceId?: string, replaceSessionId?: number) {
   const session = checkTimer(await apiRequest<FocusSession>(SESSIONS, {
     method: "POST",
-    body: JSON.stringify({ plannedSeconds, spaceId }),
+    body: JSON.stringify({ plannedSeconds, spaceId, replaceSessionId }),
   }));
   if (session.status !== "active" || session.runningSince === null) throw new ApiRequestError(502, "Сервер не подтвердил запуск таймера");
   return session;

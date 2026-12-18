@@ -33,6 +33,21 @@ interface PendingFinish extends FinishFocusRequest {
 const pendingPrefix = USE_LOCAL_DATA ? "studyhub-local-focus-pending" : "studyhub-focus-pending";
 const pendingKey = (userId: number) => `${pendingPrefix}:${userId}`;
 
+// Храним только ID для проверки результата после закрытия браузера.
+export function rememberTimer(userId: number, id: number | null) {
+  try {
+    const key = pendingKey(userId) + ":active";
+    if (id === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, String(id));
+  } catch { /* Сама сессия хранится на сервере. */ }
+}
+
+export function rememberedTimer(userId: number) {
+  try {
+    return Number(localStorage.getItem(pendingKey(userId) + ":active")) || null;
+  } catch { return null; }
+}
+
 export function readPending(userId: number): PendingFinish | null {
   try {
     return JSON.parse(localStorage.getItem(pendingKey(userId)) ?? "null") as PendingFinish | null;

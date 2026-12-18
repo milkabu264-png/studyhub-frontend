@@ -1,6 +1,6 @@
 import type { ChangePasswordRequest, DeleteAccountRequest, LoginRequest, RegisterRequest, UpdateAccountRequest } from "../../types/auth";
 import { changePassword, currentAccount, deleteAccount, login, register, updateAccount } from "./accounts";
-import { focusRequest } from "./focus";
+import { endOnLogout, focusRequest } from "./focus";
 import { communityRequest } from "./community";
 import { noteRequest } from "./notes";
 import { fail, withLocalState } from "./storage";
@@ -16,6 +16,7 @@ export function localRequest(path: string, method: string, body: BodyInit | null
     const account = currentAccount(db, token);
     if (method === "GET" && url.pathname === "/auth/me") return account.user;
     if (method === "POST" && url.pathname === "/auth/logout") {
+      endOnLogout(account, Date.now());
       if (token) delete db.tokens[token];
       return undefined;
     }
