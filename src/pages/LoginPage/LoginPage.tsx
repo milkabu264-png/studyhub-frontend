@@ -1,3 +1,4 @@
+import CampfireScene from "../../features/campfire/CampfireScene";
 import { useState, type FormEvent } from "react";
 import { useDestination } from "../../components/RequireAuth/useDestination";
 import { Link, useNavigate } from "react-router-dom";
@@ -68,7 +69,13 @@ function LoginPage() {
   }
 
   return (
-    <div className="auth-page">
+    <div className="auth-page auth-welcome">
+      <section className="auth-intro" aria-label="О StudyHub">
+        <h2>Учитесь вместе<br />в своём ритме</h2>
+        <p>Планируйте день, записывайте идеи и следите за прогрессом. Каждая выполненная задача добавляет брёвна в ваш костёр.</p>
+        <div aria-hidden="true"><CampfireScene state="burning" isFlaring={false} /></div>
+        <p>Приглашайте друзей в учебную комнату. У каждого свой таймер, а задачи и заметки видны только вам.</p>
+      </section>
       <div className="auth-card">
         <AuthLogo />
 

@@ -63,6 +63,15 @@
   color: var(--color-on-accent);
 }
 
+.auth-welcome { gap: clamp(32px, 7vw, 100px); }
+.auth-intro { max-width: 425px; font-size: 16px; line-height: 1.6; }
+.auth-intro h2 { margin: 0; font-size: clamp(36px, 4vw, 56px); letter-spacing: -.04em; line-height: 1.08; }
+.auth-intro .campfire-scene { margin: 24px 0; border-radius: 20px; }
+@media (max-width: 840px) {
+  .auth-welcome { flex-direction: column-reverse; gap: 30px; }
+  .auth-intro { width: min(420px, 100%); font-size: 14px; }
+}
+
 .auth-card h1 {
   margin: 0;
 
