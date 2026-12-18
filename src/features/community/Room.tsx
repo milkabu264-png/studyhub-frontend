@@ -1,6 +1,6 @@
 import Modal from "../../components/Modal/Modal";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Link2, LogOut, Pencil, UserPlus, UserRoundMinus } from "lucide-react";
 import useConfirm from "../../components/ConfirmDialog/useConfirm";
 import useToast from "../../components/Toast/useToast";
@@ -62,6 +62,7 @@ function Participants({ data, received, me }: { data: RoomDetails; received: num
 }
 
 function OpenRoom({ community, data, received }: { community: Community; data: RoomDetails; received: number }) {
+  const { state } = useLocation();
   const { room, members, invited } = data;
   const { me, contacts } = community;
   const navigate = useNavigate();
@@ -104,7 +105,7 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
     </aside>
     <div className="co-middle">
       <div className="co-room-title">
-        <Link className="co-icon" title="Все комнаты" aria-label="Все комнаты" to={communityPath}><ArrowLeft size={18} /></Link>
+        <Link className="co-icon" title="Все комнаты" aria-label="Все комнаты" to={{ pathname: communityPath, search: state?.search }}><ArrowLeft size={18} /></Link>
         <h1>{room.name}</h1>
         <Access room={room} />
       </div>
@@ -154,6 +155,7 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
 }
 
 export default function Room({ community }: { community: Community }) {
+  const { state } = useLocation();
   const id = useParams().id?.toLowerCase();
   const navigate = useNavigate();
   const toast = useToast();
@@ -180,7 +182,7 @@ export default function Room({ community }: { community: Community }) {
   const access = data.room.invitationId ? inviteAccess(data.room) : undefined;
   if (!data.room.joined) return <div className="co-visit">
     <div className="co-directory co-catalog">
-      <Link to={communityPath} className="co-text"><ArrowLeft size={16} />Назад к поиску</Link>
+      <Link to={{ pathname: communityPath, search: state?.search }} className="co-text"><ArrowLeft size={16} />Назад к поиску</Link>
       <h1>Просмотр комнаты</h1>
       <JoinRoomCard room={{ ...data.room, access }} />
       <Participants data={data} received={received} me={community.me.id} />

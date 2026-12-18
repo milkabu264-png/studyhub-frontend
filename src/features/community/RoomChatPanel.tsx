@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, MessageCircle, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import useToast from "../../components/Toast/useToast";
 import { invitationsPath, linkPath, roomPath, useDirectory, useResource, type RoomDetails, type RoomInfo } from "./community";
 import Chat from "./Chat";
@@ -31,6 +31,7 @@ interface PanelProps {
 }
 
 function Panel({ room, userId, close }: PanelProps) {
+  const { search } = useLocation();
   const panel = useRef<HTMLDialogElement>(null);
   const { data, error, reload } = useResource<RoomDetails>("/spaces/" + room.id + (room.access ?? ""), "space/" + room.id);
   const current = data?.room ?? room;
@@ -82,7 +83,7 @@ function Panel({ room, userId, close }: PanelProps) {
     {!data && !error && <p className="co-muted" role="status">Открываем чат…</p>}
     {data && <>
       <Chat space={current.id} userId={userId} title={current.name} readOnly member={current.joined} access={room.access} />
-      <Link to={destination} className="co-text">Открыть комнату <ArrowRight size={16} /></Link>
+      <Link to={destination} state={{ search }} className="co-text">Открыть комнату <ArrowRight size={16} /></Link>
     </>}
   </dialog>;
 }

@@ -3,6 +3,7 @@ export const categories = {
   math: "Математика и физика",
   humanities: "Гуманитарные науки",
   chemistry: "Химия и биология",
+  languages: "Языки",
   other: "Другое",
 } as const;
 

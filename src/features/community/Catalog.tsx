@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { CodeXml, FlaskConical, Languages, Layers, Search } from "lucide-react";
 import { get, useResource, type RoomInfo } from "./community";
 import { capacityOf } from "./spaceOptions";
@@ -15,11 +16,12 @@ const pageSize = 20;
 // API отдаёт страницы без общего количества. Фильтруем и сортируем весь каталог.
 async function loadCatalog() {
   const rooms = new Map<string, RoomInfo>();
-  for (let offset = 0; ; offset += pageSize) {
+  for (let offset = 0; ; ) {
     const page = await get<RoomInfo[]>("/spaces?offset=" + offset);
     const previousSize = rooms.size;
     for (const room of page) rooms.set(room.id, room);
     if (page.length < pageSize || rooms.size === previousSize) break;
+    offset += page.length;
   }
   return [...rooms.values()];
 }
@@ -43,13 +45,15 @@ interface CatalogCardProps {
 }
 
 export function CatalogCard({ room, badge, children }: CatalogCardProps) {
+  const location = useLocation();
+  const search = location.search || location.state?.search;
   const category = roomCategory(room.category);
   const Icon = icons[category];
   const card = <article className="catalog-card">
     <Icon size={22} aria-hidden />
     <div>
       <div className="catalog-title">
-        <RoomEntry room={room} />
+        <RoomEntry room={room} search={search} />
         {badge}
       </div>
       <p>{roomCategories[category]}</p>
@@ -70,11 +74,18 @@ export function CatalogCard({ room, badge, children }: CatalogCardProps) {
 
 export default function Catalog() {
   const { data, error, reload } = useResource(loadCatalog, "community", undefined, "Не удалось загрузить список комнат. Попробуйте позже");
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
-  const [sort, setSort] = useState("new");
-  const [selected, setSelected] = useState(1);
-  const [available, setAvailable] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") ?? "";
+  const category = params.get("category") ?? "all";
+  const sort = params.get("sort") ?? "new";
+  const available = params.get("available") === "1";
+  function update(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (key !== "page") next.delete("page");
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
   const term = normalize(query.trim());
   const rooms = (data ?? []).filter(room =>
     (!available || freeSeats(room) > 0) &&
@@ -88,22 +99,26 @@ export default function Catalog() {
     return 0;
   });
   const pages = Math.ceil(rooms.length / pageSize);
-  const page = Math.max(1, Math.min(selected, pages));
+  const page = Math.max(1, Math.min(pages, Math.floor(Number(params.get("page"))) || 1));
+  function turnPage(next: number) {
+    update("page", String(next));
+    document.querySelector(".catalog-results")?.scrollIntoView({ block: "start" });
+  }
 
   return <>
-    <div className="catalog-filters" role="search" onChange={() => setSelected(1)}>
+    <div className="catalog-filters" role="search">
       <label className="catalog-query">
         <Search size={19} aria-hidden />
         <input className="co-field" type="search" maxLength={200} aria-label="Поиск комнат"
-          placeholder="Название или короткий адрес" value={query} onChange={event => setQuery(event.target.value)} />
+          placeholder="Название или короткий адрес" value={query} onChange={event => update("q", event.target.value)} />
       </label>
       <div className="catalog-categories" role="group" aria-label="Категории">
         {Object.entries({ all: "Все", ...roomCategories }).map(([id, label]) =>
           <button key={id} type="button" aria-pressed={category === id}
-            onClick={() => { setCategory(id); setSelected(1); }}>{label}</button>)}
-        <button type="button" aria-pressed={available} onClick={() => { setAvailable(!available); setSelected(1); }}>Есть места</button>
+            onClick={() => update("category", id === "all" ? "" : id)}>{label}</button>)}
+        <button type="button" aria-pressed={available} onClick={() => update("available", available ? "" : "1")}>Есть места</button>
       </div>
-      <select className="co-field catalog-sort" aria-label="Сортировка" value={sort} onChange={event => setSort(event.target.value)}>
+      <select className="co-field catalog-sort" aria-label="Сортировка" value={sort} onChange={event => update("sort", event.target.value)}>
         <option value="new">Сначала новые</option>
         <option value="old">Сначала старые</option>
         <option value="popular">По заполненности</option>
@@ -117,16 +132,14 @@ export default function Catalog() {
       <h2 aria-live="polite">Найдено комнат: {rooms.length}</h2>
       {rooms.slice((page - 1) * pageSize, page * pageSize).map(room => <CatalogCard key={room.id} room={room} />)}
       {pages > 1 && <nav className="co-between" aria-label="Страницы каталога">
-        <button className="button" disabled={page === 1} onClick={() => setSelected(page - 1)}>Назад</button>
+        <button className="button" disabled={page === 1} onClick={() => turnPage(page - 1)}>Назад</button>
         <span>{page} из {pages}</span>
-        <button className="button" disabled={page === pages} onClick={() => setSelected(page + 1)}>Далее</button>
+        <button className="button" disabled={page === pages} onClick={() => turnPage(page + 1)}>Далее</button>
       </nav>}
       {!rooms.length && <div className="catalog-empty">
         {!data.length ? "Комнаты не найдены. Создайте первую комнату." : <>
           <p>Комнаты не найдены</p>
-          <button className="co-text" onClick={() => {
-            setQuery(""); setCategory("all"); setAvailable(false); setSelected(1);
-          }}>Показать все комнаты</button>
+          <button className="co-text" onClick={() => setParams({}, { replace: true })}>Показать все комнаты</button>
         </>}
       </div>}
     </section>}

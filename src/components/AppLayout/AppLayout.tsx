@@ -6,7 +6,6 @@ import FocusProvider from "../../features/focus/FocusProvider";
 
 import "./AppLayout.css";
 
-//FocusProvider здесь, а не на главной: таймер продолжает идти, даже если уйти в блокнот
 export default function AppLayout() {
   const connected = useConnection();
   const community = useResource<Community>("", "community");

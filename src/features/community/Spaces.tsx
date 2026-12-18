@@ -1,7 +1,7 @@
 import Modal from "../../components/Modal/Modal";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Globe2, LockKeyhole, Plus } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Globe2, Link2, LockKeyhole, Plus } from "lucide-react";
 import { communityPath, inviteAccess, linkPath, useDirectory, useResource, type RoomInfo } from "./community";
 import Catalog, { CatalogCard } from "./Catalog";
 import { useParams } from "react-router-dom";
@@ -47,6 +47,34 @@ function MySpaces({ rooms }: { rooms: RoomInfo[] }) {
   </>;
 }
 
+function OpenByLink({ close }: { close: () => void }) {
+  const navigate = useNavigate();
+  const { search } = useLocation();
+  const [invalid, setInvalid] = useState(false);
+  function open(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = String(new FormData(event.currentTarget).get("link")).trim();
+    const prefix = window.location.origin + linkPath("");
+    const id = value.slice(prefix.length);
+    if (!value.startsWith(prefix) || !/^[a-z0-9-]+$/i.test(id)) {
+      setInvalid(true);
+      return;
+    }
+    navigate(linkPath(id), { state: { search } });
+    close();
+  }
+  return <Modal title="Войти по ссылке" close={close}>
+    <form className="co-form" onSubmit={open}>
+      <label>Ссылка на комнату
+        <input className="co-field" name="link" inputMode="url" aria-invalid={invalid}
+          placeholder={window.location.origin + linkPath("…")} onChange={() => setInvalid(false)} />
+      </label>
+      {invalid && <span className="error-text" role="alert">Вставьте ссылку на комнату StudyHub</span>}
+      <button className="button button-primary">Открыть комнату</button>
+    </form>
+  </Modal>;
+}
+
 export default function Spaces({ rooms }: { rooms?: RoomInfo[] }) {
   const { address } = useParams();
   const { data } = useDirectory();
@@ -56,37 +84,19 @@ export default function Spaces({ rooms }: { rooms?: RoomInfo[] }) {
     if (current?.adminId === data.me.id) toast("У вас уже есть активная комната", "error");
     else setModal("create");
   }
-  const [modal, setModal] = useState<"link" | "create" | null>(null);
-  const navigate = useNavigate();
-  function openLink(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = String(new FormData(event.currentTarget).get("address")).trim();
-    try {
-      const url = new URL(text);
-      const match = /^\/coworking\/join\/([a-z0-9-]{3,36})$/i.exec(url.pathname);
-      if (match && url.origin === location.origin) {
-        setModal(null);
-        navigate(linkPath(match[1]));
-        return;
-      }
-    } catch { /* Показываем общую подсказку. */ }
-    toast("Вставьте ссылку на комнату StudyHub", "error");
-  }
+  const [modal, setModal] = useState<"create" | "link" | null>(null);
   return <div className="co-directory co-catalog">
     <div className="co-between">
       <h1>{rooms ? "Приглашения" : "Поиск комнат"}</h1>
-      {!rooms && <div className="co-actions">
-        <button className="button" onClick={() => setModal("link")}>Войти по ссылке</button>
-        <button className="button button-primary" onClick={create}><Plus />Создать комнату</button>
+      {!rooms && <div className="catalog-actions">
+        <button className="button" aria-label="Войти по ссылке" onClick={() => setModal("link")}>
+          <Link2 /><span>Войти по ссылке</span>
+        </button>
+        <button className="button button-primary" aria-label="Создать комнату" onClick={create}><Plus />Создать</button>
       </div>}
     </div>
     {rooms ? <MySpaces rooms={rooms} /> : address ? <LinkedRoom address={address} /> : <Catalog />}
     {modal === "create" && <SpaceForm current={current} close={() => setModal(null)} />}
-    {modal === "link" && <Modal title="Войти по ссылке" close={() => setModal(null)}>
-      <form className="co-form" onSubmit={openLink}>
-        <label>Ссылка на комнату<input className="co-field" name="address" required /></label>
-        <button className="button button-primary">Открыть комнату</button>
-      </form>
-    </Modal>}
+    {modal === "link" && <OpenByLink close={() => setModal(null)} />}
   </div>;
 }
