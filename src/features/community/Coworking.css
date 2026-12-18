@@ -237,7 +237,7 @@
 .co-widgets .calendar-grid { gap: 1px; }
 .co-fire { display: flex; flex-direction: column; justify-content: space-between; }
 .co-fire .campfire-scene { margin: 4px 0; height: 90px; border-radius: 9px; }
-.co-fire .campfire-fire { scale: .68; transform-origin: left bottom; }
+.co-fire .campfire-scene-compact .campfire-fire { transform: translateX(-50%) scale(.48); }
 .co-fire small { color: var(--color-text); text-align: center; font-size: 11px; }
 .co-fire progress { width: 100%; height: 9px; accent-color: var(--color-olive); }
 .co-tasks .co-between { margin-bottom: 16px; }
