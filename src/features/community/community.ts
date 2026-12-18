@@ -4,6 +4,7 @@ import { API_URL, ApiRequestError, apiRequest, getErrorMessage, getToken } from 
 import useToast from "../../components/Toast/useToast";
 import { USE_LOCAL_DATA, LOCAL_DATA_KEY } from "../../services/apiMode";
 import type { LocalState } from "../../services/local/storage";
+import type { RoomCategory } from "./roomCategories";
 import type { SpaceOptions } from "./spaceOptions";
 
 export interface Person {
@@ -16,7 +17,13 @@ export interface Contact extends Person {
   state: "sent" | "received" | "friend";
 }
 
-export interface RoomInfo extends SpaceOptions {
+export interface RoomInfo extends Omit<SpaceOptions, "category"> {
+  category: RoomCategory;
+  address: string;
+  invitationId?: string;
+  expiresAt?: string;
+  emptyUntil?: string;
+  access?: string;
   id: string;
   name: string;
   goal: string;
@@ -31,6 +38,9 @@ export interface Community {
   me: Person;
   contacts: Contact[];
   rooms: RoomInfo[];
+  serverTime: string;
+  inactiveSince?: number;
+  nextChangeAt?: string;
 }
 
 export interface Participant extends Person {
@@ -57,6 +67,8 @@ export interface Message {
 
 export const communityPath = "/coworking";
 export const mySpacesPath = communityPath + "/mine";
+export const invitationsPath = communityPath + "/invitations";
+export const linkPath = (address: string) => communityPath + "/join/" + encodeURIComponent(address);
 export const friendsPath = communityPath + "/friends";
 export const roomPath = (id: string) => communityPath + "/rooms/" + id;
 
@@ -86,7 +98,8 @@ export function useConnection() {
         if (id) {
           for (const room of before?.community?.rooms ?? []) {
             if (room.members.includes(id) && !after?.community?.rooms.some(r => r.id === room.id && r.members.includes(id))) {
-              window.dispatchEvent(new Event("studyhub:membership-ended/" + room.id));
+              const excluded = after?.community?.rooms.find(r => r.id === room.id)?.excluded.includes(id);
+              window.dispatchEvent(new CustomEvent("studyhub:membership-ended/" + room.id, { detail: { excluded } }));
             }
           }
         }

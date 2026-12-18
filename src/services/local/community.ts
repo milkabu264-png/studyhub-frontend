@@ -1,18 +1,10 @@
-import type { Message, Person, RoomInfo } from "../../features/community/community";
 import { ROOM_MESSAGE_LIMIT } from "../../features/community/chatLimits";
-import { capacityOf, categories, formats, isFull, validCapacity, MAX_CAPACITY, MIN_CAPACITY, type SpaceOptions } from "../../features/community/spaceOptions";
-import { FOCUS_MAX_SECONDS, FOCUS_MIN_SECONDS } from "../../types/focus";
-import { expire, leaveFocus } from "./focus";
+import type { Message, Person, RoomInfo } from "../../features/community/community";
+import { catalog, joinRoom, leaveRoom, lifetime, nextChange, roomFields, type Room, type RoomInput } from "./rooms";
+import { expire } from "./focus";
 import { fail, type LocalAccount, type LocalState } from "./storage";
 
 type Pair = { sender: number; recipient: number };
-type RoomFields = Pick<RoomInfo, "name" | "goal" | "closed"> & SpaceOptions;
-interface Room extends RoomFields {
-  id: string;
-  members: number[];
-  excluded: number[];
-  invites: Pair[];
-}
 interface StoredMessage extends Omit<Message, "nickname"> {
   nonce: string;
   recipient?: number;
@@ -21,6 +13,7 @@ interface StoredMessage extends Omit<Message, "nickname"> {
 export interface LocalCommunity {
   contacts: (Pair & { accepted: boolean })[];
   rooms: Room[];
+  expired?: Record<string, boolean>;
   messages: StoredMessage[];
 }
 
@@ -31,38 +24,17 @@ function person(account: LocalAccount): Person {
   return { id: account.user.id, nickname: account.user.username, name: account.user.name };
 }
 
-function pruneRooms(state: LocalCommunity) {
-  state.rooms = state.rooms.filter(r => r.members.length);
-  const kept = new Set(state.rooms.map(r => r.id));
-  state.messages = state.messages.filter(m => !m.spaceId || kept.has(m.spaceId));
-}
-
 export function removeProfile(db: LocalState, id: number) {
   const state = db.community;
   if (!state) return;
   state.contacts = state.contacts.filter(c => c.sender !== id && c.recipient !== id);
   state.messages = state.messages.filter(m => m.sender !== id && m.recipient !== id);
   for (const room of state.rooms) {
-    room.members = room.members.filter(i => i !== id);
+    const account = db.accounts.find(a => a.user.id === id);
+    if (account) leaveRoom(room, account, Date.now());
     room.excluded = room.excluded.filter(i => i !== id);
     room.invites = room.invites.filter(i => i.sender !== id && i.recipient !== id);
   }
-  pruneRooms(state);
-}
-
-function roomFields(input: RoomFields, members = 1) {
-  const name = input.name.trim();
-  const goal = input.goal.trim();
-  if (!name || name.length > 80) fail(400, "Введите название до 80 символов");
-  if (!goal || goal.length > 200) fail(400, "Введите цель до 200 символов");
-  const { category = "other", capacity, format, focusMinutes } = input;
-  if (!Object.hasOwn(categories, category)) fail(400, "Выберите категорию");
-  if (!validCapacity(capacity)) fail(400, `Укажите от ${MIN_CAPACITY} до ${MAX_CAPACITY} мест`);
-  if (capacity < members) fail(409, "Вместимость не может быть меньше числа участников");
-  if (format && !Object.hasOwn(formats, format)) fail(400, "Выберите формат занятий");
-  if (focusMinutes != null && (!Number.isInteger(focusMinutes) || focusMinutes * 60 < FOCUS_MIN_SECONDS || focusMinutes * 60 > FOCUS_MAX_SECONDS))
-    fail(400, "Укажите время фокуса от 1 до 720 минут");
-  return { name, goal, closed: input.closed, category, capacity, format, focusMinutes };
 }
 
 // A single browser profile owns the shared demo data. Every tab signs in independently.
@@ -71,6 +43,8 @@ export function communityRequest(
 ) {
   const state: LocalCommunity = db.community ??= { contacts: [], rooms: [], messages: [] };
   const id = account.user.id;
+  const now = Date.now();
+  const params = url.searchParams;
   const [section, key, action, target] = url.pathname.split("/").slice(2);
   const query = url.searchParams.get("q")?.trim().toLowerCase() ?? "";
   const lookup = (uid: number) => db.accounts.find(a => a.user.id === uid) ?? fail(404, "Пользователь не найден");
@@ -80,8 +54,10 @@ export function communityRequest(
     const invitation = r.invites.find(i => i.recipient === id);
     return {
       id: r.id, name: r.name, goal: r.goal, closed: r.closed, memberCount: r.members.length,
-      category: r.category ?? "other", capacity: capacityOf(r), format: r.format, focusMinutes: r.focusMinutes,
-      adminId: r.members[0], joined: r.members.includes(id),
+      adminId: r.owner ?? 0, joined: r.members.includes(id), capacity: r.capacity, category: r.category,
+      address: r.closed && !r.members.includes(id) ? "" : r.address,
+      invitationId: invitation?.id, expiresAt: invitation && new Date(invitation.expires).toISOString(),
+      emptyUntil: r.emptySince ? new Date(r.emptySince + lifetime).toISOString() : undefined,
       invitedBy: invitation ? profile(invitation.sender).nickname : null,
     };
   };
@@ -94,21 +70,22 @@ export function communityRequest(
         .map(m => ({ ...m, nickname: profile(m.sender).nickname }));
     }
     const { body, nonce } = readBody<{ body: string; nonce: string }>();
-    const limit = "spaceId" in to ? ROOM_MESSAGE_LIMIT : 2000;
-    if (!body.trim() || body.length > limit) fail(400, `Введите сообщение до ${limit} символов`);
+    if (!body.trim()) fail(400, "Введите сообщение");
+    if (body.length > ("spaceId" in to ? ROOM_MESSAGE_LIMIT : 2000)) fail(400, "Сообщение слишком длинное");
     if (state.messages.some(m => m.nonce === nonce && m.sender === id)) return;
     if ("spaceId" in to) {
-      const now = Date.now();
-      const remaining = (account.lastRoomMessageAt ?? 0) + 5000 - now;
-      if (remaining > 0) fail(429, `Следующее сообщение можно отправить через ${Math.ceil(remaining / 1000)} с.`);
+      if (account.lastRoomMessageAt && now - account.lastRoomMessageAt < 5000)
+        fail(429, "Можно отправлять одно сообщение в 5 секунд");
       account.lastRoomMessageAt = now;
+      state.rooms.find(r => r.id === to.spaceId)!.activity[id] = now;
     }
     state.messages.push({ id: db.nextId++, sender: id, ...to, nonce, body: body.trim(), sentAt: new Date().toISOString() });
   }
 
   if (!section) {
     return {
-      me: person(account),
+      nextChangeAt: nextChange(state.rooms),
+      me: person(account), serverTime: new Date(now).toISOString(), inactiveSince: account.inactiveSince,
       contacts: state.contacts.filter(c => c.sender === id || c.recipient === id).map(c => ({
         ...profile(c.sender === id ? c.recipient : c.sender),
         state: c.accepted ? "friend" : c.sender === id ? "sent" : "received",
@@ -149,34 +126,48 @@ export function communityRequest(
   }
 
   if (section !== "spaces") fail(404, "Раздел недоступен");
-  if (!key && method === "GET") {
-    const offset = Number(url.searchParams.get("offset") ?? 0);
-    return state.rooms.filter(r => !r.closed && !r.excluded.includes(id)
-      && (r.name + " " + r.goal).toLowerCase().includes(query)).slice(offset, offset + 30).map(info);
-  }
+  if (!key && method === "GET") return catalog(state.rooms, id, params).map(info);
   if (!key && method === "POST") {
-    const fields = roomFields(readBody<RoomFields>());
-    const now = Date.now();
-    const times = (account.roomCreationTimes ?? []).filter(t => now - t < 60000);
-    if (times.length >= 5) fail(429, "Создано 5 групп за минуту. Повторите через " + Math.ceil((times[0] + 60000 - now) / 1000) + " с.");
-    account.roomCreationTimes = [...times, now];
-    const roomId = crypto.randomUUID();
-    state.rooms.unshift({ ...fields, id: roomId, members: [id], invites: [], excluded: [] });
-    return roomId;
+    if (state.rooms.some(r => r.owner === id)) fail(409, "У вас уже есть активная комната");
+    const last = account.roomCreationTimes?.at(-1);
+    if (last && now - last < 60_000) fail(429, "Создать комнату можно не чаще одного раза в минуту");
+    const input = readBody<RoomInput & { previousId: string | null }>();
+    const room: Room = { ...roomFields(input, state.rooms), id: crypto.randomUUID(), members: [],
+      invites: [], excluded: [], activity: {}, joinedAt: {} };
+    joinRoom(state.rooms, room, account, input.previousId, now);
+    state.rooms.unshift(room);
+    account.roomCreationTimes = [now];
+    return room.id;
+  }
+  if (key === "link") {
+    const address = action?.toLowerCase();
+    const found = state.rooms.find(r => r.address.toLowerCase() === address);
+    if (!found) fail(404, state.expired?.[address] === true ? "Комната завершила работу" : "По этой ссылке комната недоступна");
+    if (found.excluded.includes(id)) fail(403, "Владелец исключил вас из комнаты");
+    return info(found);
   }
   const room = state.rooms.find(r => r.id === key);
-  if (!room || room.excluded.includes(id)) fail(404, "Пространство недоступно");
+  if (!room) fail(404, "Комната завершила работу");
+  if (room.excluded.includes(id)) fail(403, "Владелец исключил вас из комнаты");
   const card = info(room);
   const admin = card.adminId === id;
-  if (!card.joined && room.closed && !card.invitedBy) fail(403, "Для входа нужно приглашение друга");
-  if (action === "join" || action === "invitation") {
-    if (action === "join" && !card.joined && isFull(card)) fail(409, "В комнате нет свободных мест");
-    room.invites = room.invites.filter(i => i.recipient !== id);
-    if (action === "join" && !card.joined) room.members.push(id);
+  const invitation = params.get("invitation");
+  const address = params.get("address");
+  if (invitation && invitation !== card.invitationId) {
+    fail(403, Number(params.get("until")) <= now ? "Срок действия приглашения истёк" : "Приглашение больше недействительно");
+  }
+  if (address && address.toLowerCase() !== room.address.toLowerCase()) fail(403, "По этой ссылке комната недоступна");
+  if (!card.joined && room.closed && !invitation && !address && !(card.invitationId && method === "GET")) fail(403, "Для входа нужна ссылка или приглашение");
+  if (action === "invitation" && method === "DELETE" && invitation) {
+    room.invites = room.invites.filter(i => i.id !== invitation);
     return;
   }
+  if (action === "join" && method === "POST") {
+    joinRoom(state.rooms, room, account, readBody<{ previousId: string | null }>().previousId, now);
+    return;
+  }
+  if (action === "messages" && method === "GET") return chat({ spaceId: key });
   if (!action && method === "GET") {
-    const now = Date.now();
     const members = room.members.map(uid => {
       const owner = lookup(uid);
       expire(owner, now);
@@ -188,29 +179,26 @@ export function communityRequest(
       excluded: admin ? room.excluded.map(profile) : [],
       invited: room.invites.filter(i => i.sender === id).map(i => i.recipient) };
   }
-  if (!card.joined && !(action === "messages" && method === "GET")) fail(403, "Вступите в пространство");
+  if (!card.joined) fail(403, "Вступите в комнату");
   if (action === "messages") return chat({ spaceId: key });
   const peer = Number(target);
   if (action === "invite") {
-    if (isFull(card)) fail(409, "В комнате нет свободных мест");
     if (!contact(peer)?.accepted) fail(403, "Приглашать можно только друзей");
-    if (room.members.includes(peer) || room.excluded.includes(peer) || room.invites.some(i => i.recipient === peer))
-      fail(409, "Пользователь уже приглашён или доступ ограничен");
-    room.invites.push({ sender: id, recipient: peer });
+    if (room.members.includes(peer)) fail(409, "Пользователь уже в комнате");
+    if (room.excluded.includes(peer)) fail(403, "Этого пользователя нельзя пригласить в комнату");
+    if (!room.invites.some(i => i.recipient === peer)) {
+      room.invites.push({ id: crypto.randomUUID(), sender: id, recipient: peer, expires: now + lifetime });
+    }
     return;
   }
-  if (!admin && !(action === "members" && id === peer)) fail(403, "Доступно только администратору");
-  if (action === "members") {
+  if (!admin && !(action === "members" && id === peer)) fail(403, "Доступно только владельцу");
+  if (action === "members" && method === "DELETE") {
     if (!room.members.includes(peer)) fail(404, "Участник уже вышел");
-    leaveFocus(lookup(peer), key);
-    room.members = room.members.filter(uid => uid !== peer);
-    room.invites = room.invites.filter(i => i.sender !== peer);
-    if (peer !== id) room.excluded.push(peer);
-    pruneRooms(state);
-  } else if (action === "excluded") {
-    room.excluded = room.excluded.filter(uid => uid !== peer);
-  } else if (method === "PUT") {
-    const fields = roomFields(readBody<RoomFields>(), room.members.length);
-    Object.assign(room, fields, { closed: room.closed });
+    leaveRoom(room, lookup(peer), now, peer !== id);
+  } else if (action === "owner" && method === "PUT") {
+    if (!room.members.includes(peer)) fail(404, "Участник уже вышел");
+    room.owner = peer;
+  } else if (!action && method === "PUT") {
+    Object.assign(room, roomFields(readBody<RoomInput>(), state.rooms, room));
   } else fail(404, "Действие недоступно");
 }

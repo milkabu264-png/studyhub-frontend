@@ -1,3 +1,4 @@
+import { USE_LOCAL_DATA } from "./apiMode";
 import { apiRequest } from "./api";
 
 import type {
@@ -41,13 +42,24 @@ export function getCurrentUser() {
   );
 }
 
-export function logout() {
-  return apiRequest<void>(
-    "/auth/logout",
-    {
-      method: "POST",
-    },
-  );
+function exitKey(userId: number) {
+  return "studyhub:exit:" + (USE_LOCAL_DATA ? "local:" : "api:") + userId;
+}
+
+export async function logout(userId: number) {
+  const key = exitKey(userId);
+  const body = JSON.stringify({ endedAt: new Date().toISOString(), requestId: crypto.randomUUID() });
+  try { localStorage.setItem(key, body); } catch { /* Отправляем запрос даже без хранилища. */ }
+  await apiRequest<void>("/auth/logout", { method: "POST", body });
+  localStorage.removeItem(key);
+}
+
+export async function retryExit(userId: number) {
+  const key = exitKey(userId);
+  const body = localStorage.getItem(key);
+  if (!body) return;
+  await apiRequest<void>("/auth/finish-previous", { method: "POST", body });
+  if (localStorage.getItem(key) === body) localStorage.removeItem(key);
 }
 
 export function updateAccount(

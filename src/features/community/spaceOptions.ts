@@ -23,18 +23,18 @@ export interface SpaceOptions {
   focusMinutes?: number;
 }
 
-export function categoryOf(room: SpaceOptions): Category {
-  return room.category && Object.hasOwn(categories, room.category) ? room.category : "other";
+export function categoryOf(room: { category?: string }): Category {
+  return room.category && Object.hasOwn(categories, room.category) ? room.category as Category : "other";
 }
 
 export function validCapacity(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= MIN_CAPACITY && value <= MAX_CAPACITY;
 }
 
-export function capacityOf(room: SpaceOptions) {
+export function capacityOf(room: Pick<SpaceOptions, "capacity">) {
   return validCapacity(room.capacity) ? room.capacity : MAX_CAPACITY;
 }
 
-export function isFull(room: SpaceOptions & { memberCount: number }) {
+export function isFull(room: Pick<SpaceOptions, "capacity"> & { memberCount: number }) {
   return room.memberCount >= capacityOf(room);
 }

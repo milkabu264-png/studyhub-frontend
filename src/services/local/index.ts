@@ -2,6 +2,7 @@ import type { ChangePasswordRequest, DeleteAccountRequest, LoginRequest, Registe
 import { changePassword, currentAccount, deleteAccount, login, register, updateAccount } from "./accounts";
 import { endOnLogout, focusRequest } from "./focus";
 import { communityRequest } from "./community";
+import { leaveRoom, maintainRooms } from "./rooms";
 import { noteRequest } from "./notes";
 import { fail, withLocalState } from "./storage";
 import { taskRequest } from "./tasks";
@@ -10,14 +11,20 @@ export function localRequest(path: string, method: string, body: BodyInit | null
   const url = new URL(path, "http://localhost");
   const readBody = <T>() => JSON.parse(String(body)) as T;
   return withLocalState(async (db, save) => {
+    maintainRooms(db, Date.now());
     if (method === "POST" && url.pathname === "/auth/register") return register(db, readBody<RegisterRequest>());
     if (method === "POST" && url.pathname === "/auth/login") return login(db, readBody<LoginRequest>(), save);
 
     const account = currentAccount(db, token);
     if (method === "GET" && url.pathname === "/auth/me") return account.user;
-    if (method === "POST" && url.pathname === "/auth/logout") {
-      endOnLogout(account, Date.now());
-      if (token) delete db.tokens[token];
+    if (method === "POST" && ["/auth/logout", "/auth/finish-previous"].includes(url.pathname)) {
+      const at = Math.min(Date.now(), Date.parse(readBody<{ endedAt: string }>().endedAt));
+      if (!Number.isFinite(at)) fail(400, "Не удалось определить время выхода");
+      endOnLogout(account, at);
+      for (const room of db.community?.rooms ?? []) {
+        if (room.joinedAt[account.user.id] <= at) leaveRoom(room, account, at);
+      }
+      if (token && url.pathname === "/auth/logout") delete db.tokens[token];
       return undefined;
     }
     if (method === "PUT" && url.pathname === "/account") return updateAccount(db, account, readBody<UpdateAccountRequest>());

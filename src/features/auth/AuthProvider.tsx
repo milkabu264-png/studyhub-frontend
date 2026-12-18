@@ -81,7 +81,9 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   async function login(data: LoginRequest) {
     const response = await authApi.login(data);
-    signIn(response.token, response.user);
+    setToken(response.token);
+    await authApi.retryExit(response.user.id).catch(() => undefined);
+    if (getToken() === response.token) signIn(response.token, response.user);
   }
 
   //после регистрации пользователь сразу входит (п. 1.1.1)
@@ -93,7 +95,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   //даже если сервер не ответил, сессия на клиенте всё равно очищается (п. 1.1.3)
   async function logout() {
     try {
-      await authApi.logout();
+      if (user) await authApi.logout(user.id);
     } catch {
       //не важно — выходим всё равно
     } finally {

@@ -49,6 +49,10 @@ export function focusRequest(
   db: LocalState, account: LocalAccount, path: string, method: string, readBody: <T>() => T,
 ) {
   const now = Date.now();
+  function touch(spaceId?: string | null) {
+    const room = db.community?.rooms.find(r => r.id === spaceId);
+    if (room?.members.includes(account.user.id)) room.activity[account.user.id] = now;
+  }
   if (path === "/focus/sessions" && method === "GET") {
     expire(account, now);
     return account.focusSessions.map((session) => response(session, now));
@@ -80,6 +84,7 @@ export function focusRequest(
       id: db.nextId++, spaceId, plannedSeconds, focusedMs: 0, focusedSeconds: 0, status: "active",
       startedAt, runningSince: startedAt, endedAt: null, serverTime: startedAt, segments: [],
     };
+    touch(spaceId ?? previous?.spaceId);
     account.focusSessions.unshift(session);
     return session;
   }
@@ -90,6 +95,7 @@ export function focusRequest(
   if (!session) return fail(404, "Сессия не найдена или удалена");
   if (session.status !== "active") return response(session, now);
 
+  touch(session.spaceId);
   if (match[2] === "finish") {
     const input = readBody<FinishFocusRequest>();
     const end = input.status === "completed" && !session.spaceId ? now : Math.min(now, Date.parse(input.endedAt));
