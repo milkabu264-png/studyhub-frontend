@@ -36,8 +36,7 @@ export function taskRequest(db: LocalState, account: LocalAccount, url: URL, met
   if (!match[2] && method === "PUT") {
     if (task.status !== "active") fail(409, "Отмеченную задачу нельзя изменить");
     const input = validateTask(readBody<TaskInput>());
-    if (isPastDay(task.date)) fail(409, "Прошедшую задачу можно только отметить или удалить");
-    if (isPastDay(input.date)) fail(400, "Нельзя перенести задачу на прошедший день");
+    if (task.date !== input.date && isPastDay(input.date)) fail(400, "Нельзя перенести задачу на прошедший день");
     Object.assign(task, input);
     return task;
   }

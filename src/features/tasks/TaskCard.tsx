@@ -194,7 +194,6 @@ export default function TaskCard({
               <button
                 type="button"
                 role="menuitem"
-                disabled={isOverdue}
                 onClick={() => {
                   setIsMenuOpen(false);
                   onEdit(task);
@@ -211,7 +210,7 @@ export default function TaskCard({
                   onFail(task);
                 }}
               >
-                <CircleX size={16} />Не выполнил
+                <CircleX size={16} />Не выполнено
               </button>
 
               <button

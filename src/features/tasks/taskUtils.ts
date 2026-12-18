@@ -113,12 +113,13 @@ export function getVisibleTasks(
   filters: TaskFilters,
 ): Task[] {
   const today = todayString();
-  const weekEnd = addDays(today, 6);
+  const weekStart = addDays(selectedDate, 1 - (parseDate(selectedDate).getDay() || 7));
+  const weekEnd = addDays(weekStart, 6);
 
   const inRange = tasks.filter((task) => {
     if (filters.range === "overdue") return isTaskOverdue(task);
     if (filters.range === "today") return task.date === today;
-    if (filters.range === "week") return task.date >= today && task.date <= weekEnd;
+    if (filters.range === "week") return task.date >= weekStart && task.date <= weekEnd;
     return task.date === selectedDate;
   });
 

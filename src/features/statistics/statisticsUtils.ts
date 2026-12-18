@@ -2,7 +2,11 @@ import type { Task } from "../../types/task";
 import { POINTS_BY_DIFFICULTY } from "../../types/task";
 import type { FocusHistoryEntry, FocusPause } from "../../types/focus";
 import type { DateRange, Statistics, StatisticsPeriod } from "../../types/statistics";
-import { addDays, parseDate, toDateString } from "../tasks/taskUtils";
+import { addDays } from "../tasks/taskUtils";
+
+const moscow = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" });
+export const statisticsDay = (date: Date) => moscow.format(date);
+const midnight = (day: string) => Date.parse(day + "T00:00:00+03:00");
 
 export const PERIOD_LABELS: Record<StatisticsPeriod, string> = {
   day: "День",
@@ -36,7 +40,7 @@ export function calculateStatistics(
   selectedRange: DateRange,
   now = new Date(),
 ): Statistics {
-  const today = toDateString(now);
+  const today = statisticsDay(now);
   const range = period === "range" ? selectedRange : {
     from: period === "all" ? "" : addDays(today, 1 - PERIOD_DAYS[period]),
     to: today,
@@ -52,7 +56,7 @@ export function calculateStatistics(
 
   for (const task of tasks) {
     if (!task.completedAt || task.status === "active") continue;
-    const day = toDateString(new Date(task.completedAt));
+    const day = statisticsDay(new Date(task.completedAt));
     if (task.status === "completed") totalPoints += POINTS_BY_DIFFICULTY[task.difficulty];
     if (!inPeriod(day)) continue;
     if (day < firstActivity) firstActivity = day;
@@ -66,8 +70,8 @@ export function calculateStatistics(
     }
   }
 
-  const from = range.from ? parseDate(range.from).getTime() : -Infinity;
-  const until = parseDate(addDays(range.to, 1)).getTime();
+  const from = range.from ? midnight(range.from) : -Infinity;
+  const until = midnight(addDays(range.to, 1));
   let focusedMs = 0;
   let roomMs = 0;
   let focusAvailable = focusSessions !== null;
@@ -101,7 +105,7 @@ export function calculateStatistics(
         if (overlap <= 0) continue;
         focusedMs += overlap;
         if (session.spaceId) roomMs += overlap;
-        const day = toDateString(new Date(intervalStart));
+        const day = statisticsDay(new Date(intervalStart));
         if (day < firstActivity) firstActivity = day;
       }
     } else if (Number.isFinite(reported) && reported >= 0 && Number.isFinite(end)) {
@@ -109,7 +113,7 @@ export function calculateStatistics(
       if ((start >= from || from === -Infinity) && end <= until) {
         focusedMs += reported;
         if (session.spaceId) roomMs += reported;
-        const day = toDateString(new Date(Number.isFinite(start) ? start : end));
+        const day = statisticsDay(new Date(Number.isFinite(start) ? start : end));
         if (day < firstActivity) firstActivity = day;
       } else {
         // A total alone cannot identify how much activity occurred on either side of the period boundary.

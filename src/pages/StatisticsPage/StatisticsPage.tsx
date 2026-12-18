@@ -120,7 +120,7 @@ function StatisticsPage() {
 
           {isEmpty && !error && (
             <div className="statistics-empty">
-              <p>Пока нет данных. Выполните первую задачу.</p>
+              <p>За выбранный период пока нет данных.</p>
 
               <Link className="text-link" to="/">Перейти к задачам <ArrowRight size={16} /></Link>
             </div>

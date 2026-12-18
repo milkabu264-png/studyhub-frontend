@@ -3,17 +3,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getTasks } from "../../services/taskApi";
 import { getFocusSessions } from "../../services/focusApi";
 import { getErrorMessage } from "../../services/api";
-import { calculateStatistics } from "./statisticsUtils";
-import { toDateString } from "../tasks/taskUtils";
+import { calculateStatistics, statisticsDay } from "./statisticsUtils";
+import { addDays } from "../tasks/taskUtils";
 import type { Task } from "../../types/task";
 import type { FocusHistoryEntry } from "../../types/focus";
 import type { DateRange, StatisticsPeriod } from "../../types/statistics";
 
 function defaultRange(): DateRange {
-  const to = new Date();
-  const from = new Date();
-  from.setDate(from.getDate() - 13);
-  return { from: toDateString(from), to: toDateString(to) };
+  const to = statisticsDay(new Date());
+  return { from: addDays(to, -13), to };
 }
 
 export default function useStatistics() {
@@ -32,7 +30,7 @@ export default function useStatistics() {
     return getTasks().then((loaded) => {
       if (request === tasksRequest.current) setTasks(loaded);
     }, (e: unknown) => {
-      if (request === tasksRequest.current) setError(getErrorMessage(e, "Не удалось загрузить статистику задач. Попробуйте позже"));
+      if (request === tasksRequest.current) setError(getErrorMessage(e, "Не удалось загрузить статистику. Попробуйте позже"));
     }).finally(() => {
       if (request === tasksRequest.current) setIsLoading(false);
     });
@@ -75,7 +73,7 @@ export default function useStatistics() {
   let rangeError: string | null = null;
   if (period === "range") {
     if (!range.from || !range.to) rangeError = "Укажите обе даты";
-    else if (range.from > range.to) rangeError = "Дата «с» должна быть не позже даты «по»";
+    else if (range.from > range.to) rangeError = "Дата начала не может быть позже даты окончания";
   }
   const statistics = calculateStatistics(tasks, focusSessions, rangeError ? "week" : period, range);
 

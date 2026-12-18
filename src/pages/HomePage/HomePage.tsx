@@ -117,7 +117,7 @@ export default function HomePage({ compact = false }: { compact?: boolean }) {
     const ok = await confirm({
       title: "Вы точно отмечаете задачу как невыполненную?",
       text: `«${task.title}» попадёт в статистику как невыполненная и не даст брёвен. Изменить это будет нельзя.`,
-      confirmText: "Да, не выполнил",
+      confirmText: "Да, не выполнено",
     });
 
     if (!ok) {

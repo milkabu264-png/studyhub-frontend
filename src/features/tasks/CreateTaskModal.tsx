@@ -57,8 +57,8 @@ export default function CreateTaskModal({
 
     if (!date) {
       newErrors.date = "Выберите дату";
-    } else if (date < today) {
-      newErrors.date = "Нельзя добавить задачу на прошедший день";
+    } else if (date < today && date !== editingTask?.date) {
+      newErrors.date = editingTask ? "Нельзя перенести задачу на прошедший день" : "Нельзя добавить задачу на прошедший день";
     }
 
     if (!difficulty) {
@@ -133,7 +133,7 @@ export default function CreateTaskModal({
         </label>
 
         <div className="task-modal-row">
-          <DateField label="Дата" min={today} value={date} error={errors.date}
+          <DateField label="Дата" min={editingTask && editingTask.date < today ? editingTask.date : today} value={date} error={errors.date}
             onChange={day => {
               setDate(day);
               setErrors({ ...errors, date: undefined });
