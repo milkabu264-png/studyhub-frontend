@@ -26,7 +26,7 @@ export function Tabs({ community }: { community: Community }) {
 
 export function Avatar({ person }: { person: Person }) {
   const initials = person.nickname.startsWith("study_") ? String(person.id).slice(-2) : person.nickname[0].toUpperCase();
-  return <span aria-hidden="true" className={"co-avatar co-tone-" + (person.id % 5)}>{initials}</span>;
+  return <span aria-hidden="true" className={"co-avatar co-tone-" + ((typeof person.id === "number" ? person.id : parseInt(person.id.slice(0, 6), 16)) % 5)}>{initials}</span>;
 }
 
 export function Retry({ error, reload }: { error: string; reload: () => void }) {

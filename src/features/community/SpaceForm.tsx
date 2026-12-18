@@ -49,7 +49,7 @@ export default function SpaceForm({ room, current, close }: {
     setFields(errors);
     if (Object.keys(errors).length) return;
     const input = room ? { closed, address, capacity } :
-      { name, goal, category: form.get("category"), closed, address, capacity, previousId: current?.id ?? null };
+      { name, goal, category: form.get("category"), closed, address, capacity, previousId: current?.id ?? null, previousMembershipId: current?.membershipId };
     if (room ? room.closed && !closed : current) setPending(input);
     else save(input);
   }

@@ -12,7 +12,7 @@ export interface LocalAccount {
   roomCreationTimes?: number[];
   lastRoomMessageAt?: number;
   inactiveSince?: number;
-  user: User;
+  user: User & { id: number };
   credential: { salt: string; hash: string };
   tasks: Task[];
   notes: Note[];

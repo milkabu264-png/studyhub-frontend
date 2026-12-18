@@ -1,3 +1,5 @@
+import type { UserId } from "../../types/auth";
+import { USE_LOCAL_DATA } from "../../services/apiMode";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Send } from "lucide-react";
 import { change, get, useAction, useResource, type Message } from "./community";
@@ -6,9 +8,9 @@ import { Avatar, Retry } from "./Shared";
 import { ROOM_MESSAGE_LIMIT } from "./chatLimits";
 
 interface ChatProps {
-  userId: number;
+  userId: UserId;
   space?: string;
-  peer?: number;
+  peer?: UserId;
   title: string;
   readOnly?: boolean;
   member?: boolean;
@@ -28,11 +30,11 @@ function mergeMessages(previous: Message[] = [], latest: Message[]) {
 export default function Chat({ userId, space, peer, title, readOnly = false, member, access = "" }: ChatProps) {
   const path = (space ? "/spaces/" + space : "/friends/" + peer) + "/messages";
   const topic = space ? "chat/" + space : "direct/" + peer;
-  const { data, error, reload, received } = useResource<Message[]>(path + access, topic, mergeMessages);
+  const { data, error, reload, received } = useResource<Message[]>(path + access, topic, USE_LOCAL_DATA ? mergeMessages : undefined);
   const [past, setPast] = useState<Message[]>([]);
   const [reachedStart, setReachedStart] = useState(false);
   const history = data ? [...past, ...data] : [];
-  const hasOlder = !reachedStart && history.length >= 50;
+  const hasOlder = USE_LOCAL_DATA && !reachedStart && history.length >= 50;
   const [draft, setDraft] = useState("");
   const tooLong = !!space && draft.length > ROOM_MESSAGE_LIMIT;
   const messageId = useRef("");

@@ -1,3 +1,4 @@
+import type { UserId } from "../../types/auth";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, MessageCircle, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
@@ -26,7 +27,7 @@ export function RoomChatButton({ room }: { room: RoomInfo }) {
 
 interface PanelProps {
   room: RoomInfo;
-  userId: number;
+  userId: UserId;
   close: () => void;
 }
 
@@ -38,7 +39,7 @@ function Panel({ room, userId, close }: PanelProps) {
   const toast = useToast();
   const address = new URLSearchParams(room.access).get("address") || current.address;
   const destination = current.joined ? roomPath(current.id) : room.access?.startsWith("?invitation=")
-    ? invitationsPath : linkPath(address);
+    ? invitationsPath : address ? linkPath(address) : roomPath(current.id);
   useEffect(() => {
     if (error && !data) {
       toast(error, "info");
@@ -88,7 +89,7 @@ function Panel({ room, userId, close }: PanelProps) {
   </dialog>;
 }
 
-export function RoomDirectory({ userId, children }: { userId: number; children: ReactNode }) {
+export function RoomDirectory({ userId, children }: { userId: UserId; children: ReactNode }) {
   const [selected, select] = useState<RoomInfo | null>(null);
   const { data } = useDirectory();
   const close = useCallback(() => select(null), []);

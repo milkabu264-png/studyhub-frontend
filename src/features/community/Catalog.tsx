@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { USE_LOCAL_DATA } from "../../services/apiMode";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { CodeXml, FlaskConical, Languages, Layers, Search } from "lucide-react";
 import { get, useResource, type RoomInfo } from "./community";
@@ -73,9 +74,11 @@ export function CatalogCard({ room, badge, children }: CatalogCardProps) {
 }
 
 export default function Catalog() {
-  const { data, error, reload } = useResource(loadCatalog, "community", undefined, "Не удалось загрузить список комнат. Попробуйте позже");
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
+  const serverQuery = USE_LOCAL_DATA ? "" : query.trim();
+  const source = USE_LOCAL_DATA ? loadCatalog : "/spaces?q=" + encodeURIComponent(serverQuery);
+  const { data, error, reload } = useResource<RoomInfo[]>(source, "community", undefined, "Не удалось загрузить список комнат. Попробуйте позже");
   const category = params.get("category") ?? "all";
   const sort = params.get("sort") ?? "new";
   const available = params.get("available") === "1";
@@ -89,7 +92,7 @@ export default function Catalog() {
   const term = normalize(query.trim());
   const rooms = (data ?? []).filter(room =>
     (!available || freeSeats(room) > 0) &&
-    (category === "all" || roomCategory(room.category) === category) && matches(room, term)
+    (category === "all" || roomCategory(room.category) === category) && (!USE_LOCAL_DATA || matches(room, term))
   );
   if (sort === "old") rooms.reverse();
   rooms.sort((a, b) => {

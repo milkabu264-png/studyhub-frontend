@@ -32,12 +32,12 @@ export default function RoomEntry({ room, search }: { room: RoomInfo; search?: s
   const toast = useToast();
   const navigate = useNavigate();
   const address = new URLSearchParams(room.access).get("address") || room.address;
-  const target = room.joined || room.access?.startsWith("?invitation=") ? roomPath(room.id) : linkPath(address);
+  const target = !address || room.joined || room.access?.startsWith("?invitation=") ? roomPath(room.id) : linkPath(address);
 
   function join() {
     setPreviousId(null);
     void run(async () => {
-      await change("/spaces/" + room.id + "/join" + (room.access ?? ""), "POST", { previousId });
+      await change("/spaces/" + room.id + "/join" + (room.access ?? ""), "POST", { previousId, previousMembershipId: previousId === current?.id ? current.membershipId : undefined });
       navigate(entered(room.id), { state: { search } });
     });
   }

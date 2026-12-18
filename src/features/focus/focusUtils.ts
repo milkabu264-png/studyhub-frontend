@@ -1,3 +1,4 @@
+import type { UserId } from "../../types/auth";
 import type { FinishFocusRequest, FocusSession } from "../../types/focus";
 
 import { USE_LOCAL_DATA } from "../../services/apiMode";
@@ -31,10 +32,10 @@ interface PendingFinish extends FinishFocusRequest {
 }
 
 const pendingPrefix = USE_LOCAL_DATA ? "studyhub-local-focus-pending" : "studyhub-focus-pending";
-const pendingKey = (userId: number) => `${pendingPrefix}:${userId}`;
+const pendingKey = (userId: UserId) => `${pendingPrefix}:${userId}`;
 
 // Храним только ID для проверки результата после закрытия браузера.
-export function rememberTimer(userId: number, id: number | null) {
+export function rememberTimer(userId: UserId, id: number | null) {
   try {
     const key = pendingKey(userId) + ":active";
     if (id === null) localStorage.removeItem(key);
@@ -42,13 +43,13 @@ export function rememberTimer(userId: number, id: number | null) {
   } catch { /* Сама сессия хранится на сервере. */ }
 }
 
-export function rememberedTimer(userId: number) {
+export function rememberedTimer(userId: UserId) {
   try {
     return Number(localStorage.getItem(pendingKey(userId) + ":active")) || null;
   } catch { return null; }
 }
 
-export function readPending(userId: number): PendingFinish | null {
+export function readPending(userId: UserId): PendingFinish | null {
   try {
     return JSON.parse(localStorage.getItem(pendingKey(userId)) ?? "null") as PendingFinish | null;
   } catch {
@@ -56,7 +57,7 @@ export function readPending(userId: number): PendingFinish | null {
   }
 }
 
-export function writePending(userId: number, item: PendingFinish | null): boolean {
+export function writePending(userId: UserId, item: PendingFinish | null): boolean {
   try {
     if (item) localStorage.setItem(pendingKey(userId), JSON.stringify(item));
     else localStorage.removeItem(pendingKey(userId));

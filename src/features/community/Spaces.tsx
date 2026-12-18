@@ -1,3 +1,4 @@
+import { USE_LOCAL_DATA } from "../../services/apiMode";
 import Modal from "../../components/Modal/Modal";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -54,7 +55,7 @@ function OpenByLink({ close }: { close: () => void }) {
   function open(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = String(new FormData(event.currentTarget).get("link")).trim();
-    const prefix = window.location.origin + linkPath("");
+    const prefix = window.location.origin + (USE_LOCAL_DATA ? linkPath("") : "/rooms/");
     const id = value.slice(prefix.length);
     if (!value.startsWith(prefix) || !/^[a-z0-9-]+$/i.test(id)) {
       setInvalid(true);
@@ -67,7 +68,7 @@ function OpenByLink({ close }: { close: () => void }) {
     <form className="co-form" onSubmit={open}>
       <label>Ссылка на комнату
         <input className="co-field" name="link" inputMode="url" aria-invalid={invalid}
-          placeholder={window.location.origin + linkPath("…")} onChange={() => setInvalid(false)} />
+          placeholder={window.location.origin + (USE_LOCAL_DATA ? linkPath("…") : "/rooms/…")} onChange={() => setInvalid(false)} />
       </label>
       {invalid && <span className="error-text" role="alert">Вставьте ссылку на комнату StudyHub</span>}
       <button className="button button-primary">Открыть комнату</button>

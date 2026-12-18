@@ -1,3 +1,4 @@
+import { USE_LOCAL_DATA } from "./apiMode";
 import { ApiRequestError, apiRequest } from "./api";
 import type { FinishFocusRequest, FocusHistoryEntry, FocusSession } from "../types/focus";
 
@@ -8,7 +9,12 @@ export async function getFocusSessions(): Promise<FocusHistoryEntry[]> {
   if (!Array.isArray(history) || history.some((item) => !item || typeof item !== "object")) {
     throw new ApiRequestError(502, "Данные фокуса недоступны");
   }
-  return history;
+  return history.map(item => normalizeSession(item));
+}
+
+function normalizeSession<T extends object>(session: T): T {
+  const remote = session as T & { roomId?: number | null };
+  return remote.roomId != null ? { ...session, spaceId: String(remote.roomId) } : session;
 }
 
 function checkTimer(session: FocusSession | null | undefined): FocusSession {
@@ -19,20 +25,23 @@ function checkTimer(session: FocusSession | null | undefined): FocusSession {
     || (session.status !== "active" && session.status !== "completed" && session.status !== "interrupted")) {
     throw new ApiRequestError(502, "Сервер не вернул данные таймера");
   }
-  return session;
+  return normalizeSession(session);
 }
 
 export async function getActiveFocusSession() {
   const session = await apiRequest<FocusSession | null | undefined>(`${SESSIONS}/active`);
   if (session == null) return undefined;
-  if (checkTimer(session).status !== "active") throw new ApiRequestError(502, "Сервер не вернул активную сессию");
-  return session;
+  const active = checkTimer(session);
+  if (active.status !== "active") throw new ApiRequestError(502, "Сервер не вернул активную сессию");
+  return active;
 }
 
 export async function startFocusSession(plannedSeconds: number, spaceId?: string, replaceSessionId?: number) {
   const session = checkTimer(await apiRequest<FocusSession>(SESSIONS, {
     method: "POST",
-    body: JSON.stringify({ plannedSeconds, spaceId, replaceSessionId }),
+    body: JSON.stringify(!USE_LOCAL_DATA && spaceId
+      ? { roomId: Number(spaceId), replaceSessionId }
+      : { plannedSeconds, spaceId, replaceSessionId }),
   }));
   if (session.status !== "active" || session.runningSince === null) throw new ApiRequestError(502, "Сервер не подтвердил запуск таймера");
   return session;

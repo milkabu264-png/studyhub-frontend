@@ -20,6 +20,12 @@ export default function Coworking() {
   const navigate = useNavigate();
   useEffect(() => {
     if (!data) return;
+    if (data.notice && data.notice !== prior.current?.notice) {
+      toast(data.notice, "info");
+      if (pathname.startsWith(communityPath + "/rooms/") && !data.rooms.some(room => room.joined)) {
+        navigate(communityPath, { replace: true });
+      }
+    }
     if (data.inactiveSince) {
       const key = "studyhub:inactive:" + data.me.id;
       if (localStorage.getItem(key) !== String(data.inactiveSince)) {

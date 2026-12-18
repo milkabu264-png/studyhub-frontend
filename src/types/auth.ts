@@ -1,5 +1,7 @@
+export type UserId = string | number;
+
 export interface User {
-  id: number;
+  id: UserId;
   name: string;
   username: string;
   email: string;

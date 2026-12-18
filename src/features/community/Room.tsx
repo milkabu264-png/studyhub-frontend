@@ -1,3 +1,5 @@
+import { USE_LOCAL_DATA } from "../../services/apiMode";
+import type { UserId } from "../../types/auth";
 import Modal from "../../components/Modal/Modal";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -18,13 +20,13 @@ import Chat from "./Chat";
 import { capacityOf } from "./spaceOptions";
 import { roomCategories } from "./roomCategories";
 
-function Participants({ data, received, me }: { data: RoomDetails; received: number; me: number }) {
+function Participants({ data, received, me }: { data: RoomDetails; received: number; me: UserId }) {
   const { members, room } = data;
   const admin = me === room.adminId;
   const serverNow = useRoomClock(data.serverTime, received);
   const confirm = useConfirm();
   const { busy, run } = useAction();
-  function moderate(peer: number, nickname: string, exclude: boolean) {
+  function moderate(peer: UserId, nickname: string, exclude: boolean) {
     void run(async () => {
       if (!await confirm(exclude ? {
         title: `Исключить @${nickname} из комнаты?`,
@@ -72,7 +74,7 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
   const [modal, setModal] = useState<"edit" | "invite" | "link" | null>(null);
   const inviteAction = useAction(true, "Не удалось отправить приглашение. Попробуйте позже");
   const focus = useFocus();
-  const url = window.location.origin + linkPath(room.address);
+  const url = room.link ?? window.location.origin + linkPath(room.address);
   const choices = contacts.filter(c => c.state === "friend" && !members.some(m => m.id === c.id));
 
   async function copy() {
@@ -92,7 +94,7 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
         text: active ? "Фокус в комнате прервётся. Время без учёта пауз будет учтено в вашей личной статистике." : undefined,
         cancelText: "Остаться", confirmText: active ? "Завершить фокус и выйти" : "Выйти",
       })) return;
-      await change("/spaces/" + room.id + "/members/" + me.id, "DELETE");
+      await change("/spaces/" + room.id + (USE_LOCAL_DATA ? "/members/" + me.id : "/leave"), USE_LOCAL_DATA ? "DELETE" : "POST");
       window.dispatchEvent(new Event("studyhub:sync-focus"));
       refresh();
       navigate(communityPath, { replace: true });

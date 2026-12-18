@@ -1,3 +1,5 @@
+import type { UserId } from "../../types/auth";
+import { backendCommunity } from "../../services/communityApi";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { HubConnectionBuilder, HttpTransportType, LogLevel } from "@microsoft/signalr";
 import { API_URL, ApiRequestError, apiRequest, getErrorMessage, getToken } from "../../services/api";
@@ -8,7 +10,7 @@ import type { RoomCategory } from "./roomCategories";
 import type { SpaceOptions } from "./spaceOptions";
 
 export interface Person {
-  id: number;
+  id: UserId;
   nickname: string;
   name?: string;
 }
@@ -20,6 +22,8 @@ export interface Contact extends Person {
 export interface RoomInfo extends Omit<SpaceOptions, "category"> {
   category: RoomCategory;
   address: string;
+  membershipId?: number;
+  link?: string;
   invitationId?: string;
   expiresAt?: string;
   emptyUntil?: string;
@@ -29,7 +33,7 @@ export interface RoomInfo extends Omit<SpaceOptions, "category"> {
   goal: string;
   closed: boolean;
   memberCount: number;
-  adminId: number;
+  adminId: UserId | null;
   joined: boolean;
   invitedBy: string | null;
 }
@@ -41,6 +45,7 @@ export interface Community {
   serverTime: string;
   inactiveSince?: number;
   nextChangeAt?: string;
+  notice?: string | null;
 }
 
 export interface Participant extends Person {
@@ -53,13 +58,13 @@ export interface RoomDetails {
   room: RoomInfo;
   members: Participant[];
   excluded: Person[];
-  invited: number[];
+  invited: UserId[];
   serverTime: string;
 }
 
 export interface Message {
   id: number;
-  sender: number;
+  sender: UserId;
   nickname: string;
   body: string;
   sentAt: string;
@@ -91,11 +96,12 @@ export const friendsPath = communityPath + "/friends";
 export const roomPath = (id: string) => communityPath + "/rooms/" + id;
 
 export function get<T>(path: string) {
-  return apiRequest<T>("/community" + path);
+  return USE_LOCAL_DATA ? apiRequest<T>("/community" + path) : backendCommunity(path) as Promise<T>;
 }
 
 export function change<T = void>(path: string, method = "POST", data?: object) {
-  return apiRequest<T>("/community" + path, { method, body: data && JSON.stringify(data) });
+  return USE_LOCAL_DATA ? apiRequest<T>("/community" + path, { method, body: data && JSON.stringify(data) })
+    : backendCommunity(path, method, data) as Promise<T>;
 }
 
 const refreshEvent = "studyhub:community";
@@ -207,7 +213,7 @@ export function useResource<T>(
     } catch (e) {
       if (sequence.current !== current) return;
       const error = getErrorMessage(e, fallback);
-      const clear = e instanceof ApiRequestError && [401, 403, 404].includes(e.status);
+      const clear = e instanceof ApiRequestError && [401, 403, 404, 410].includes(e.status);
       setResult(previous => !clear && previous?.path === path
         ? { ...previous, error }
         : { path, error, received: Date.now() });

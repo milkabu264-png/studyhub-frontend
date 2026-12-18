@@ -5,7 +5,8 @@ import { expire } from "./focus";
 import { fail, type LocalAccount, type LocalState } from "./storage";
 
 type Pair = { sender: number; recipient: number };
-interface StoredMessage extends Omit<Message, "nickname"> {
+interface StoredMessage extends Omit<Message, "nickname" | "sender"> {
+  sender: number;
   nonce: string;
   recipient?: number;
   spaceId?: string;

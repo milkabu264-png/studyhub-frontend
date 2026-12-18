@@ -1,5 +1,7 @@
+import type { UserId } from "../types/auth";
 import { USE_LOCAL_DATA } from "./apiMode";
-import { apiRequest } from "./api";
+import { ApiRequestError, apiRequest } from "./api";
+import { getActiveFocusSession } from "./focusApi";
 
 import type {
   AuthResponse,
@@ -42,23 +44,38 @@ export function getCurrentUser() {
   );
 }
 
-function exitKey(userId: number) {
+function exitKey(userId: UserId) {
   return "studyhub:exit:" + (USE_LOCAL_DATA ? "local:" : "api:") + userId;
 }
 
-export async function logout(userId: number) {
+export async function logout(userId: UserId) {
   const key = exitKey(userId);
-  const body = JSON.stringify({ endedAt: new Date().toISOString(), requestId: crypto.randomUUID() });
-  try { localStorage.setItem(key, body); } catch { /* Отправляем запрос даже без хранилища. */ }
-  await apiRequest<void>("/auth/logout", { method: "POST", body });
+  const endedAt = new Date().toISOString();
+  let body: string | undefined;
+  if (USE_LOCAL_DATA) {
+    body = JSON.stringify({ endedAt, requestId: crypto.randomUUID() });
+  } else {
+    const [session, current] = await Promise.all([
+      getActiveFocusSession().catch(() => undefined),
+      apiRequest<{ room: { membershipId: number } | null }>("/rooms/current").catch(() => undefined),
+    ]);
+    const membershipId = current?.room?.membershipId;
+    if (session?.id || membershipId) body = JSON.stringify({ endedAt, sessionId: session?.id, membershipId });
+  }
+  try { if (body) localStorage.setItem(key, body); } catch { /* Отправляем запрос даже без хранилища. */ }
+  await apiRequest<void>("/auth/logout", { method: "POST", body: USE_LOCAL_DATA ? body : undefined });
   localStorage.removeItem(key);
 }
 
-export async function retryExit(userId: number) {
+export async function retryExit(userId: UserId) {
   const key = exitKey(userId);
   const body = localStorage.getItem(key);
   if (!body) return;
-  await apiRequest<void>("/auth/finish-previous", { method: "POST", body });
+  try {
+    await apiRequest<void>(USE_LOCAL_DATA ? "/auth/finish-previous" : "/auth/logout/retry", { method: "POST", body });
+  } catch (error) {
+    if (!(error instanceof ApiRequestError) || ![400, 409].includes(error.status)) throw error;
+  }
   if (localStorage.getItem(key) === body) localStorage.removeItem(key);
 }
 

@@ -1,3 +1,4 @@
+import { USE_LOCAL_DATA } from "../../services/apiMode";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Search } from "lucide-react";
@@ -34,6 +35,8 @@ export default function Friends({ community }: { community: Community }) {
   const received = contacts.filter(c => c.state === "received");
   const sent = contacts.filter(c => c.state === "sent");
   const current = friends.find(c => String(c.id) === peer);
+
+  if (peer && !USE_LOCAL_DATA) return <p>Личные сообщения доступны в локальном режиме. <Link to={friendsPath}>Все друзья</Link></p>;
 
   if (peer) return <div className="co-direct">
     <aside className="co-box">
