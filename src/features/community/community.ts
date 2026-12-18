@@ -187,7 +187,11 @@ export function useConnection() {
 }
 
 // Ignore responses for an earlier room, search or dialog after the user switches context.
-export function useResource<T>(path: string | (() => Promise<T>), topic: string, merge?: (prior: T | undefined, data: T) => T) {
+export function useResource<T>(
+  path: string | (() => Promise<T>), topic: string,
+  merge?: (prior: T | undefined, data: T) => T,
+  fallback = "Не удалось загрузить данные. Проверьте подключение.",
+) {
   const [result, setResult] = useState<{ path: typeof path; data?: T; error?: string; received: number }>();
   const sequence = useRef(0);
   const reload = useCallback(async () => {
@@ -202,13 +206,13 @@ export function useResource<T>(path: string | (() => Promise<T>), topic: string,
       }));
     } catch (e) {
       if (sequence.current !== current) return;
-      const error = getErrorMessage(e, "Не удалось загрузить данные. Проверьте подключение.");
+      const error = getErrorMessage(e, fallback);
       const clear = e instanceof ApiRequestError && [401, 403, 404].includes(e.status);
       setResult(previous => !clear && previous?.path === path
         ? { ...previous, error }
         : { path, error, received: Date.now() });
     }
-  }, [path, merge]);
+  }, [path, merge, fallback]);
   useEffect(() => {
     sequence.current++;
     const timer = window.setTimeout(reload, 0);
@@ -235,7 +239,7 @@ export function useRoomClock(serverTime: string, received: number) {
   return Date.parse(serverTime) + Math.max(0, now - received);
 }
 
-export function useAction(inline = false) {
+export function useAction(inline = false, fallback = "Не удалось выполнить действие. Повторите попытку.") {
   const [error, setError] = useState("");
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -249,7 +253,7 @@ export function useAction(inline = false) {
       await action();
       if (success) toast(success);
     } catch (e) {
-      const message = getErrorMessage(e, "Не удалось выполнить действие. Повторите попытку.");
+      const message = getErrorMessage(e, fallback);
       if (inline) setError(message);
       else toast(message, "error");
     } finally {

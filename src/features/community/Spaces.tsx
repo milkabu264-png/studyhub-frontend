@@ -1,5 +1,5 @@
 import Modal from "../../components/Modal/Modal";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Globe2, LockKeyhole, Plus } from "lucide-react";
 import { communityPath, inviteAccess, linkPath, useDirectory, useResource, type RoomInfo } from "./community";
@@ -22,7 +22,15 @@ export function JoinRoomCard({ room }: { room: RoomInfo }) {
 }
 
 function LinkedRoom({ address }: { address: string }) {
+  const navigate = useNavigate();
+  const toast = useToast();
   const { data, error, reload } = useResource<RoomInfo>("/spaces/link/" + encodeURIComponent(address), "community");
+  useEffect(() => {
+    if (error === "Владелец исключил вас из комнаты") {
+      toast(error, "error");
+      navigate(communityPath, { replace: true });
+    }
+  }, [error, navigate, toast]);
   return <>
     <Link className="co-text" to={communityPath}>← Все комнаты</Link>
     {error && <Retry error={error} reload={reload} />}

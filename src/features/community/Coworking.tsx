@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import useToast from "../../components/Toast/useToast";
-import { Navigate, Route, Routes, useOutletContext } from "react-router-dom";
-import { communityPath, DirectoryContext, invitationsPath, type useResource, type Community } from "./community";
+import { Navigate, Route, Routes, useLocation, useNavigate, useOutletContext } from "react-router-dom";
+import { communityPath, DirectoryContext, invitationsPath, roomPath, type useResource, type Community } from "./community";
 import { Retry, Tabs } from "./Shared";
 import Spaces from "./Spaces";
 import Friends from "./Friends";
@@ -16,6 +16,8 @@ export default function Coworking() {
   const { data, error, reload, received } = community;
   const toast = useToast();
   const prior = useRef<Community>();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   useEffect(() => {
     if (!data) return;
     if (data.inactiveSince) {
@@ -28,13 +30,17 @@ export default function Coworking() {
     const previous = prior.current;
     prior.current = data;
     if (!previous) return;
+    if (data.inactiveSince && data.inactiveSince !== previous.inactiveSince &&
+      previous.rooms.some(r => r.joined && roomPath(r.id) === pathname) && !data.rooms.some(r => r.joined)) {
+      navigate(communityPath, { replace: true });
+    }
     for (const room of previous.rooms) {
       if (!room.invitationId || data.rooms.some(r => r.invitationId === room.invitationId || r.id === room.id && r.joined)) continue;
       if (Date.parse(room.expiresAt!) <= Date.parse(data.serverTime)) {
         toast("Срок действия приглашения истёк", "info");
       }
     }
-  }, [data, toast]);
+  }, [data, toast, navigate, pathname]);
   return <div className="co">
     {error && <Retry error={error} reload={reload} />}
     {!connected && data && <div role="status" className="co-notice">Восстанавливаем связь с чатом…</div>}

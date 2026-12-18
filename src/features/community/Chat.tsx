@@ -11,6 +11,7 @@ interface ChatProps {
   peer?: number;
   title: string;
   readOnly?: boolean;
+  member?: boolean;
   access?: string;
 }
 
@@ -24,7 +25,7 @@ function mergeMessages(previous: Message[] = [], latest: Message[]) {
   return [...previous.filter(message => message.id < latest[0].id), ...latest];
 }
 
-export default function Chat({ userId, space, peer, title, readOnly = false, access = "" }: ChatProps) {
+export default function Chat({ userId, space, peer, title, readOnly = false, member, access = "" }: ChatProps) {
   const path = (space ? "/spaces/" + space : "/friends/" + peer) + "/messages";
   const topic = space ? "chat/" + space : "direct/" + peer;
   const { data, error, reload, received } = useResource<Message[]>(path + access, topic, mergeMessages);
@@ -38,7 +39,7 @@ export default function Chat({ userId, space, peer, title, readOnly = false, acc
   const feed = useRef<HTMLDivElement>(null);
   const stickToEnd = useRef(true);
   const previousHeight = useRef(0);
-  const { run, busy } = useAction();
+  const { run, busy } = useAction(false, "Не удалось отправить сообщение. Попробуйте позже");
   const older = useAction();
 
   useLayoutEffect(() => {
@@ -103,7 +104,7 @@ export default function Chat({ userId, space, peer, title, readOnly = false, acc
       })}
     </div>
     {tooLong && <div className="co-notice" role="alert">Сократите сообщение до {ROOM_MESSAGE_LIMIT} символов.</div>}
-    {readOnly ? <p className="co-read-only">Чтобы писать в чат, вступите в комнату.</p> :
+    {readOnly ? <p className="co-read-only">{member ? "Отправляйте сообщения во вкладке «Текущая комната»." : "Чтобы писать в чат, вступите в комнату."}</p> :
     <form className="co-compose" onSubmit={send}>
       <textarea className="co-field" aria-label="Сообщение" maxLength={space ? undefined : 2000} rows={1}
         placeholder="Сообщение…" value={draft} readOnly={busy}

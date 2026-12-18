@@ -69,7 +69,7 @@ export function CatalogCard({ room, badge, children }: CatalogCardProps) {
 }
 
 export default function Catalog() {
-  const { data, error, reload } = useResource(loadCatalog, "community");
+  const { data, error, reload } = useResource(loadCatalog, "community", undefined, "Не удалось загрузить список комнат. Попробуйте позже");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState("new");

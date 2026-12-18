@@ -162,3 +162,38 @@ test("Передача владельца учитывает порядок вс
   assert.deepEqual(db.community.rooms[0].members, []);
   assert.ok(db.accounts[0].inactiveSince);
 });
+
+test("Смена доступа отзывает старую ссылку, сохраняя приглашение и историю", () => {
+  const { db, request, create, join } = demo();
+  const id = create(1, "First-Room");
+  const path = "/spaces/" + id;
+  request(1, "/friends/2");
+  request(2, "/friends/1/accept");
+  request(1, path + "/invite/2");
+  const invite = { ...db.community.rooms[0].invites[0] };
+  request(1, path + "/messages", "POST", { nonce: "history", body: "История" });
+  request(1, path, "PUT", { closed: true, capacity: 4 });
+  const privateLink = db.community.rooms[0].address;
+  assert.throws(() => join(2, id, null, "?address=first-room"), /недоступна/);
+  assert.throws(() => request(3, path + "/messages", "GET"), /ссылка/);
+  assert.equal(request(2, path + "/messages?invitation=" + invite.id, "GET")[0].body, "История");
+  request(1, path, "PUT", { closed: false, capacity: 3, address: "new-room" });
+  assert.throws(() => join(3, id, null, "?address=" + privateLink), /недоступна/);
+  assert.equal(request(3, path + "/messages", "GET").length, 1);
+  assert.deepEqual(db.community.rooms[0].invites, [invite]);
+  join(2, id, null, "?invitation=" + invite.id);
+  assert.deepEqual(db.community.rooms[0].invites, []);
+});
+
+test("Каталог показывает 20 открытых комнат за раз и скрывает заполненные по фильтру", () => {
+  const { request, create, join } = demo();
+  for (let i = 1; i <= 21; i++) create(i, "group-" + i);
+  create(22);
+  const search = params => request(23, "/spaces?" + params, "GET");
+  assert.equal(search("").length, 20);
+  assert.deepEqual(search("offset=20").map(room => room.address), ["group-1"]);
+  const [first] = search("q=OUP-21");
+  join(24, first.id);
+  assert.equal(search("sort=full")[0].id, first.id);
+  assert.equal(search("q=oup-21&free=1").length, 0);
+});

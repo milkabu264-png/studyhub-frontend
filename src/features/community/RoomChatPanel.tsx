@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { ArrowRight, MessageCircle, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import useToast from "../../components/Toast/useToast";
-import { invitationsPath, linkPath, roomPath, useResource, type RoomDetails, type RoomInfo } from "./community";
+import { invitationsPath, linkPath, roomPath, useDirectory, useResource, type RoomDetails, type RoomInfo } from "./community";
 import Chat from "./Chat";
 import { Retry } from "./Shared";
 import "./RoomChatPanel.css";
@@ -81,15 +81,18 @@ function Panel({ room, userId, close }: PanelProps) {
     {error && <Retry error={error} reload={reload} />}
     {!data && !error && <p className="co-muted" role="status">Открываем чат…</p>}
     {data && <>
-      <Chat space={current.id} userId={userId} title={current.name} readOnly access={room.access} />
+      <Chat space={current.id} userId={userId} title={current.name} readOnly member={current.joined} access={room.access} />
       <Link to={destination} className="co-text">Открыть комнату <ArrowRight size={16} /></Link>
     </>}
   </dialog>;
 }
 
 export function RoomDirectory({ userId, children }: { userId: number; children: ReactNode }) {
-  const [room, select] = useState<RoomInfo | null>(null);
+  const [selected, select] = useState<RoomInfo | null>(null);
+  const { data } = useDirectory();
   const close = useCallback(() => select(null), []);
+  const room = selected?.access?.startsWith("?invitation=") &&
+    !data.rooms.some(r => r.invitationId === selected.invitationId) ? null : selected;
   return <div className={room ? "room-directory with-chat" : "room-directory"}>
     <ChatContext.Provider value={{ selected: room?.id ?? null, select }}>
       {children}

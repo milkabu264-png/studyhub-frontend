@@ -16,8 +16,9 @@ export function Username({ person }: { person: Person }) {
 }
 
 function Profile({ person, close }: { person: Person; close: () => void }) {
-  const contacts = useResource<Community>("", "community");
-  const user = useResource<Person>("/search?q=" + encodeURIComponent(person.nickname), "community");
+  const fallback = "Не удалось открыть карточку пользователя. Попробуйте позже";
+  const contacts = useResource<Community>("", "community", undefined, fallback);
+  const user = useResource<Person>("/search?q=" + encodeURIComponent(person.nickname), "community", undefined, fallback);
   const error = user.error ?? contacts.error;
   if (error) return <Retry error={error} reload={() => { void user.reload(); void contacts.reload(); }} />;
   if (!contacts.data || !user.data) return <p>Открываем карточку…</p>;

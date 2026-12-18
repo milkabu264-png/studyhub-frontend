@@ -24,15 +24,15 @@ function Participants({ data, received, me }: { data: RoomDetails; received: num
   const serverNow = useRoomClock(data.serverTime, received);
   const confirm = useConfirm();
   const { busy, run } = useAction();
-  function moderate(peer: number, exclude: boolean) {
+  function moderate(peer: number, nickname: string, exclude: boolean) {
     void run(async () => {
       if (!await confirm(exclude ? {
-        title: "Исключить участника?",
-        text: "Он не сможет вернуться по ссылке или приглашению." +
+        title: `Исключить @${nickname} из комнаты?`,
+        text: "Пользователь больше не сможет присоединиться к этой комнате, даже по ссылке или приглашению." +
           (room.closed ? "" : " Комната больше не будет отображаться у пользователя в каталоге и поиске."),
         danger: true, confirmText: "Исключить",
       } : {
-        title: "Передать владение комнатой?", text: "Вы останетесь участником комнаты.", confirmText: "Передать",
+        title: `Передать владение комнатой @${nickname}?`, text: "Вы останетесь участником комнаты.", confirmText: "Передать",
       })) return;
       await change("/spaces/" + room.id + (exclude ? "/members/" : "/owner/") + peer, exclude ? "DELETE" : "PUT");
       refresh("*");
@@ -46,14 +46,14 @@ function Participants({ data, received, me }: { data: RoomDetails; received: num
         <div>
           <Username person={member} />
           {admin && member.id !== me && <button className="co-text" disabled={busy}
-            onClick={() => moderate(member.id, false)}>Передать владение</button>}
+            onClick={() => moderate(member.id, member.nickname, false)}>Передать владение</button>}
           {(member.id === me || member.id === room.adminId) && <small>
             {[member.id === me && "Вы", member.id === room.adminId && "Владелец"].filter(Boolean).join(" · ")}
           </small>}
           <TimerStatus member={member} now={serverNow} />
         </div>
         {admin && member.id !== me && <button className="co-icon co-kick" disabled={busy}
-          aria-label={"Исключить " + member.nickname} title="Исключить участника" onClick={() => moderate(member.id, true)}>
+          aria-label={"Исключить " + member.nickname} title="Исключить участника" onClick={() => moderate(member.id, member.nickname, true)}>
           <UserRoundMinus size={15} />
         </button>}
       </article>)}
@@ -67,9 +67,9 @@ function OpenRoom({ community, data, received }: { community: Community; data: R
   const navigate = useNavigate();
   const confirm = useConfirm();
   const toast = useToast();
-  const { run, busy } = useAction();
+  const { run, busy } = useAction(false, "Не удалось покинуть комнату. Попробуйте позже");
   const [modal, setModal] = useState<"edit" | "invite" | "link" | null>(null);
-  const inviteAction = useAction(true);
+  const inviteAction = useAction(true, "Не удалось отправить приглашение. Попробуйте позже");
   const focus = useFocus();
   const url = window.location.origin + linkPath(room.address);
   const choices = contacts.filter(c => c.state === "friend" && !members.some(m => m.id === c.id));
