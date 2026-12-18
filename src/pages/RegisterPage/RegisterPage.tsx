@@ -8,6 +8,7 @@ import {
   normalizePhone,
   validateEmail,
   validateName,
+  validateUsername,
   validatePassword,
   validatePhone,
 } from "../../features/auth/authValidation";
@@ -16,9 +17,9 @@ import AuthLogo from "../LoginPage/AuthLogo";
 
 import "../LoginPage/AuthPage.css";
 
-// Страница регистрации (п. 1.1.1): имя, e-mail и телефон (оба обязательны), пароль дважды.
+// Страница регистрации (п. 1.1.1): имя, юзернейм, e-mail и телефон, пароль дважды.
 
-type Field = "name" | "email" | "phone" | "password" | "repeatPassword";
+type Field = "name" | "username" | "email" | "phone" | "password" | "repeatPassword";
 
 function RegisterPage() {
   const { register } = useAuth();
@@ -27,6 +28,7 @@ function RegisterPage() {
 
   const [values, setValues] = useState<Record<Field, string>>({
     name: "",
+    username: "",
     email: "",
     phone: "",
     password: "",
@@ -53,6 +55,7 @@ function RegisterPage() {
 
     const newErrors = collectErrors<Field>({
       name: validateName(values.name),
+      username: validateUsername(values.username),
       email: validateEmail(values.email),
       phone: validatePhone(values.phone),
       password: validatePassword(values.password),
@@ -70,6 +73,7 @@ function RegisterPage() {
     try {
       await register({
         name: values.name.trim(),
+        username: values.username,
         email: values.email.trim(),
         phone: normalizePhone(values.phone),
         password: values.password,
@@ -125,6 +129,7 @@ function RegisterPage() {
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           {renderField("name", "Имя", "text", "name", "Введите имя")}
+          {renderField("username", "Юзернейм", "text", "username", "anya_study", "3–30 латинских букв, цифр или знаков _")}
           {renderField("email", "E-mail", "email", "email", "anya@example.com")}
           {renderField("phone", "Телефон", "tel", "tel", "+79991234567", "В формате +7XXXXXXXXXX")}
           {renderField("password", "Пароль", "password", "new-password", "Придумайте пароль", "Минимум 8 символов, буквы и цифры")}

@@ -9,6 +9,7 @@ import type { SpaceOptions } from "./spaceOptions";
 export interface Person {
   id: number;
   nickname: string;
+  name?: string;
 }
 
 export interface Contact extends Person {

@@ -14,6 +14,11 @@ export function validateName(name: string): string | null {
   return null;
 }
 
+export function validateUsername(username: string): string | null {
+  return /^[a-zA-Z0-9_]{3,30}$/.test(username)
+    ? null : "Укажите юзернейм из 3–30 латинских букв, цифр или знаков подчёркивания";
+}
+
 export function validateEmail(email: string): string | null {
   if (!email.trim()) return "Введите e-mail";
   if (email.trim().length > 254 || !EMAIL_PATTERN.test(email.trim())) return "Укажите корректный e-mail";

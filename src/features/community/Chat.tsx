@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Send } from "lucide-react";
 import { change, get, useAction, useResource, type Message } from "./community";
+import { Username } from "./Profile";
 import { Avatar, Retry } from "./Shared";
 import { ROOM_MESSAGE_LIMIT } from "./chatLimits";
 
@@ -89,7 +90,7 @@ export default function Chat({ userId, space, peer, title, readOnly = false }: C
           {!own && <Avatar person={{ id: message.sender, nickname: message.nickname }} />}
           <div>
             <div className="co-between">
-              <strong>{own ? "Вы" : message.nickname}</strong>
+              <Username person={{ id: message.sender, nickname: message.nickname }} />
               <time title={date.toLocaleString("ru-RU")}>
                 {date.toDateString() !== new Date(received).toDateString() && date.toLocaleDateString("ru-RU", { day: "numeric", month: "short" }) + " "}
                 {date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}

@@ -1,6 +1,7 @@
 export interface User {
   id: number;
   name: string;
+  username: string;
   email: string;
   phone: string;
 }
@@ -9,6 +10,7 @@ export interface User {
 
 export interface RegisterRequest {
   name: string;
+  username: string;
   email: string;
   phone: string;
   password: string;
@@ -33,6 +35,7 @@ export interface AuthResponse {
 
 export interface UpdateAccountRequest {
   name: string;
+  username: string;
   email: string;
   phone: string;
   //нужен, если меняется e-mail или телефон

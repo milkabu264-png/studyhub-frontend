@@ -28,7 +28,7 @@ const between = (a: number, b: number) => (pair: { sender: number; recipient?: n
   (pair.sender === a && pair.recipient === b) || (pair.sender === b && pair.recipient === a);
 
 function person(account: LocalAccount): Person {
-  return { id: account.user.id, nickname: account.nickname ?? "study_" + account.user.id };
+  return { id: account.user.id, nickname: account.user.username, name: account.user.name };
 }
 
 function pruneRooms(state: LocalCommunity) {
@@ -116,18 +116,9 @@ export function communityRequest(
       rooms: state.rooms.filter(r => r.members.includes(id) || r.invites.some(i => i.recipient === id)).map(info),
     };
   }
-  if (section === "nickname") {
-    const nick = readBody<{ nickname: string }>().nickname.trim().replace(/^@/, "");
-    if (!/^[a-zа-яё][a-zа-яё0-9_]{2,23}$/i.test(nick)) fail(400, "Введите корректный ник");
-    if (/^study_[0-9]+$/i.test(nick) && nick !== "study_" + id) fail(409, "Ник зарезервирован");
-    if (db.accounts.some(a => a.user.id !== id && person(a).nickname.toLowerCase() === nick.toLowerCase()))
-      fail(409, "Ник уже занят");
-    account.nickname = nick;
-    return;
-  }
   if (section === "search") {
-    const term = query.replace(/^[@#]/, "");
-    return db.accounts.map(person).find(p => String(p.id) === term || p.nickname.toLowerCase() === term)
+    const term = query.replace(/^@/, "");
+    return db.accounts.map(person).find(p => p.nickname.toLowerCase() === term)
       ?? fail(404, "Пользователь не найден");
   }
   if (section === "friends") {
@@ -141,12 +132,15 @@ export function communityRequest(
     }
     if (action === "accept") {
       if (!link || link.recipient !== id) fail(404, "Заявка уже отозвана");
+      if (link.accepted) return;
+      const atLimit = (uid: number) => state.contacts.filter(c =>
+        c.accepted && (c.sender === uid || c.recipient === uid)).length >= 50;
+      if (atLimit(id) || atLimit(peer)) fail(409, "Не удалось принять запрос. Достигнут лимит в 50 друзей");
       link.accepted = true;
     } else if (method === "DELETE") {
       if (!link || link.accepted !== (url.searchParams.get("accepted") === "true"))
         fail(409, "Статус дружбы изменился");
       state.contacts = state.contacts.filter(c => c !== link);
-      for (const r of state.rooms) r.invites = r.invites.filter(i => !between(id, peer)(i));
     } else {
       if (link) fail(409, "Проверьте список друзей и заявок");
       state.contacts.push({ sender: id, recipient: peer, accepted: false });

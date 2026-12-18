@@ -1,4 +1,4 @@
-import { normalizePhone, validateEmail, validateName, validatePassword, validatePhone } from "../../features/auth/authValidation";
+import { normalizePhone, validateEmail, validateName, validateUsername, validatePassword, validatePhone } from "../../features/auth/authValidation";
 import type { ChangePasswordRequest, LoginRequest, RegisterRequest, UpdateAccountRequest } from "../../types/auth";
 import { fail, type LocalAccount, type LocalState } from "./storage";
 import { removeProfile } from "./community";
@@ -37,7 +37,12 @@ function validateContacts(name: string, email: string, phone: string) {
   if (error) fail(400, error);
 }
 
-function requireUnique(db: LocalState, email: string, phone: string, currentId?: number) {
+function requireUnique(db: LocalState, email: string, phone: string, username: string, currentId?: number) {
+  const error = validateUsername(username);
+  if (error) fail(400, error);
+  if (db.accounts.some(({ user }) => user.id !== currentId && user.username.toLowerCase() === username.toLowerCase())) {
+    fail(409, "Этот юзернейм уже используется");
+  }
   if (db.accounts.some(({ user }) => user.id !== currentId && user.email === email)) {
     fail(409, "Этот e-mail уже используется");
   }
@@ -68,10 +73,10 @@ export async function register(db: LocalState, input: RegisterRequest) {
   const error = validatePassword(input.password);
   if (error) fail(400, error);
   if (input.password !== input.passwordRepeat) fail(400, "Пароли не совпадают");
-  requireUnique(db, email, phone);
+  requireUnique(db, email, phone, input.username);
   const hashed = await credential(input.password);
   const account: LocalAccount = {
-    user: { id: db.nextId++, name, email, phone }, credential: hashed,
+    user: { id: db.nextId++, username: input.username, name, email, phone }, credential: hashed,
     tasks: [], notes: [], focusSessions: [], campfire: { logs: 0, updatedAt: new Date().toISOString() },
   };
   db.accounts.push(account);
@@ -104,8 +109,8 @@ export async function updateAccount(db: LocalState, account: LocalAccount, input
   const phone = normalizePhone(input.phone);
   validateContacts(name, email, phone);
   if (account.user.email !== email || account.user.phone !== phone) await requirePassword(account, input.currentPassword);
-  requireUnique(db, email, phone, account.user.id);
-  Object.assign(account.user, { name, email, phone });
+  requireUnique(db, email, phone, input.username, account.user.id);
+  Object.assign(account.user, { name, username: input.username, email, phone });
   return account.user;
 }
 

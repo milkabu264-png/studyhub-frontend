@@ -11,6 +11,7 @@ export interface LocalAccount {
   nickname?: string;
   roomCreationTimes?: number[];
   lastRoomMessageAt?: number;
+  inactiveSince?: number;
   user: User;
   credential: { salt: string; hash: string };
   tasks: Task[];
@@ -39,6 +40,10 @@ export function withLocalState<T>(action: (db: LocalState, save: () => void) => 
     const db: LocalState = original ? JSON.parse(original) as LocalState : {
       nextId: 1, accounts: [], tokens: {}, loginAttempts: {},
     };
+    // Сохраняем идентификаторы профилей и связи из предыдущего деморежима.
+    for (const account of db.accounts) {
+      account.user.username ??= account.nickname ?? "study_" + account.user.id;
+    }
     const save = () => {
       const next = JSON.stringify(db);
       if (next === original) return;

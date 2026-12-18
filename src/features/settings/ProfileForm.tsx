@@ -6,6 +6,7 @@ import {
   normalizePhone,
   validateEmail,
   validateName,
+  validateUsername,
   validatePhone,
 } from "../auth/authValidation";
 
@@ -17,12 +18,13 @@ interface ProfileFormProps {
   onSave: (data: UpdateAccountRequest) => Promise<string | null>;
 }
 
-type Field = "name" | "email" | "phone" | "currentPassword";
+type Field = "name" | "username" | "email" | "phone" | "currentPassword";
 
 //раздел «Аккаунт» (п. 1.1.4): имя, e-mail и телефон.
 //Для смены e-mail или телефона нужен текущий пароль.
 
 export default function ProfileForm({ user, onSave }: ProfileFormProps) {
+  const [username, setUsername] = useState(user.username ?? "");
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
   const [phone, setPhone] = useState(user.phone);
@@ -36,7 +38,7 @@ export default function ProfileForm({ user, onSave }: ProfileFormProps) {
   const contactChanged = email.trim().toLowerCase() !== user.email || normalizePhone(phone) !== user.phone;
 
   //кнопка активна, только если что-то поменяли
-  const isChanged = name.trim() !== user.name || contactChanged;
+  const isChanged = name.trim() !== user.name || username !== user.username || contactChanged;
 
   function clearField(field: Field) {
     setErrors({ ...errors, [field]: undefined });
@@ -49,6 +51,7 @@ export default function ProfileForm({ user, onSave }: ProfileFormProps) {
 
     const newErrors = collectErrors<Field>({
       name: validateName(name),
+      username: validateUsername(username),
       email: validateEmail(email),
       phone: validatePhone(phone),
       currentPassword: contactChanged && !currentPassword ? "Введите текущий пароль" : null,
@@ -64,6 +67,7 @@ export default function ProfileForm({ user, onSave }: ProfileFormProps) {
 
     const error = await onSave({
       name: name.trim(),
+      username,
       email: email.trim(),
       phone: normalizePhone(phone),
       currentPassword: contactChanged ? currentPassword : null,
@@ -104,6 +108,14 @@ export default function ProfileForm({ user, onSave }: ProfileFormProps) {
         />
 
         {errors.name && <span className="settings-error-text">{errors.name}</span>}
+      </label>
+
+      <label className="settings-field">
+        Юзернейм
+        <input id="username" value={username} autoComplete="username"
+          className={errors.username ? "settings-input-error" : ""}
+          onChange={event => { setUsername(event.target.value); clearField("username"); }} />
+        {errors.username && <span className="settings-error-text">{errors.username}</span>}
       </label>
 
       <div className="settings-row">
