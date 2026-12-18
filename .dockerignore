@@ -1,5 +1,26 @@
 node_modules
 dist
 .git
-.env
 *.log
+
+# Переменные окружения, ключи и данные доступа
+.env
+.env.*
+**/.env
+**/.env.*
+**/.npmrc
+**/.netrc
+**/secrets/
+**/.secrets/
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/id_rsa
+**/id_ed25519
+**/credentials*.json
+**/service-account*.json
+**/*.secrets.json
+**/secrets.json
