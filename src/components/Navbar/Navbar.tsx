@@ -33,7 +33,7 @@ export default function Navbar() {
 
         <NavLink to="/notebook">
           <NotebookPen aria-hidden size={17} />
-          Блокнот
+          тетрадка смерти
         </NavLink>
 
         <NavLink to="/statistics">
