@@ -23,6 +23,8 @@ server {
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
         proxy_set_header Host $host;
+        # SignalR long polling держит запрос до ~90 с, а nginx по умолчанию ждёт 60 с и отвечает 504
+        proxy_read_timeout 120s;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }

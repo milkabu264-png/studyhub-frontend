@@ -1,0 +1,96 @@
+# CI: проверка кода, тесты и сборка на каждый pull request и push в main.
+# CD: после успешного CI на main сервер пересобирает и перезапускает фронтенд.
+# Деплой включается, когда владелец репозитория добавит секреты DEPLOY_* (см. Study_hub_backend/deploy/README.md).
+name: CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Lint, тесты, сборка
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Тесты
+        run: node --test tests/studyhub.test.mjs
+
+      - name: Сборка для API
+        run: npm run build
+
+  docker:
+    name: Docker-образ
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Сборка образа
+        run: docker build -t studyhub-frontend:ci .
+
+      - name: Nginx запускается и отдаёт приложение
+        run: |
+          # backend в этой проверке нет: подставляем адрес-заглушку, nginx проверяет только конфиг
+          docker run -d --name fe -p 8080:80 --add-host backend:127.0.0.1 studyhub-frontend:ci
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8080/health && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/health
+          curl -fsS http://127.0.0.1:8080/notebook | grep -q '<div id="root">'
+
+      - name: Логи nginx
+        if: failure()
+        run: docker logs fe
+
+  deploy:
+    name: Деплой на сервер
+    needs: [check, docker]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+    steps:
+      - name: Секреты деплоя не заданы
+        if: env.DEPLOY_SSH_KEY == ''
+        run: 'echo "::warning::Деплой пропущен, владелец репозитория ещё не добавил секреты DEPLOY_*"'
+
+      - name: Деплой по SSH
+        if: env.DEPLOY_SSH_KEY != ''
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # На сервере ключ ограничен командой деплоя: аргумент выбирает, что пересобрать
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" frontend
