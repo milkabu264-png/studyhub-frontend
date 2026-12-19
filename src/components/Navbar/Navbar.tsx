@@ -38,7 +38,7 @@ export default function Navbar() {
 
         <NavLink to="/statistics">
           <ChartNoAxesColumn aria-hidden size={17} />
-          Статистика
+          Моя статистика
         </NavLink>
 
         <NavLink to="/coworking">
